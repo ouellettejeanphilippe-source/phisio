@@ -45,7 +45,7 @@ function updatePrefillToggleUI() {
     checkbox.checked = actif;
     slider.style.backgroundColor = actif ? 'var(--accent-color)' : 'var(--surface-hover)';
     slider.style.borderColor = actif ? 'var(--accent-color)' : 'var(--border-color)';
-    knob.style.backgroundColor = actif ? '#000' : 'var(--text-secondary)';
+    knob.style.backgroundColor = actif ? 'var(--on-accent)' : 'var(--text-secondary)';
     knob.style.transform = actif ? 'translateX(20px)' : 'translateX(0)';
 }
 
@@ -290,7 +290,7 @@ function coachCommitSession(termine) {
     const session = {
         date: dateIso,
         planId: currentWorkout.planId,
-        nom: planDetails ? planDetails.nom : 'Séance Rapide',
+        nom: planDetails ? planDetails.nom : (currentWorkout.planNom || 'Séance libre'),
         dureeSec: dureeSec,
         seriesTotal: seriesTotal,
         tonnage: Math.round(tonnage),
@@ -327,13 +327,13 @@ function coachRenderWorkoutSummary(session) {
     }).join('');
 
     const tonnage = session.tonnage > 0
-        ? `<span class="tag" style="background: rgba(88,166,255,0.15); color: #58a6ff;">${session.tonnage} kg soulevés</span>`
+        ? `<span class="tag" style="background: var(--accent-wash); color: var(--accent);">${session.tonnage} kg soulevés</span>`
         : '';
 
     container.innerHTML = `
         <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 1rem;">
             <span class="tag" style="background: var(--accent-dark); color: var(--accent-color);">${escapeHtml(formatDuration(session.dureeSec))}</span>
-            <span class="tag" style="background: rgba(255,255,255,0.1);">${session.seriesTotal} séries</span>
+            <span class="tag" style="background: var(--wash);">${session.seriesTotal} séries</span>
             ${tonnage}
         </div>
         <div style="max-height: 180px; overflow-y: auto; text-align: left; margin-bottom: 1rem;">${lignes}</div>
@@ -653,6 +653,7 @@ function openExerciseEditor(exId) {
     document.getElementById('ex-editor-image').value = ex ? (ex.image || '') : '';
     document.getElementById('ex-editor-equipement').value = ex ? (ex.equipement || '') : '';
     document.getElementById('ex-editor-frequence').value = ex ? (ex.frequence || 0) : 0;
+    document.getElementById('ex-editor-par-jour').value = ex ? (ex.par_jour || 0) : 0;
     document.getElementById('ex-editor-unilateral').checked = ex ? !!ex.unilateral : false;
 
     document.getElementById('btn-delete-exercise').style.display = ex ? 'inline-block' : 'none';
@@ -709,6 +710,7 @@ function saveExerciseEditor() {
         image: document.getElementById('ex-editor-image').value.trim(),
         equipement: document.getElementById('ex-editor-equipement').value.trim(),
         frequence: Math.max(0, parseInt(document.getElementById('ex-editor-frequence').value) || 0),
+        par_jour: Math.max(0, parseInt(document.getElementById('ex-editor-par-jour').value) || 0),
         unilateral: document.getElementById('ex-editor-unilateral').checked
     };
 
@@ -754,7 +756,7 @@ function deleteExercise(exId, onDone) {
 
     const plansConcernes = db.plans.filter(p => (p.exercices_ids || []).some(id => String(id) === String(exId)));
     const avertissement = plansConcernes.length > 0
-        ? `\n\n⚠️ Il sera aussi retiré de ${plansConcernes.length} programme(s) : ${plansConcernes.map(p => p.nom).join(', ')}.`
+        ? `\n\nIl sera aussi retiré de ${plansConcernes.length} programme(s) : ${plansConcernes.map(p => p.nom).join(', ')}.`
         : '';
 
     if (!confirm(`Supprimer « ${ex.nom} » ?${avertissement}\n\nL'historique de performance est conservé.`)) return;
@@ -913,9 +915,9 @@ function coachRenderPlanActions(plan) {
 
     const estPersonnel = String(plan.id).startsWith('plan_');
     container.innerHTML = `
-        <button class="btn-timer" onclick="updateCurrentPlan()" style="flex: 1; margin: 0; justify-content: center; padding: 12px; font-size: 0.85rem;">💾 Enregistrer</button>
-        <button class="btn-timer" onclick="editPlanMeta()" style="flex: 1; margin: 0; justify-content: center; padding: 12px; font-size: 0.85rem;">✏️ Renommer</button>
-        <button class="btn-timer" onclick="deleteCurrentPlan()" style="flex: 1; margin: 0; justify-content: center; padding: 12px; font-size: 0.85rem; color: #ff5555; border-color: rgba(255,85,85,0.3);">🗑 Supprimer</button>
+        <button class="btn-timer" onclick="updateCurrentPlan()" style="flex: 1; margin: 0; justify-content: center; padding: 12px; font-size: 0.85rem;">Enregistrer</button>
+        <button class="btn-timer" onclick="editPlanMeta()" style="flex: 1; margin: 0; justify-content: center; padding: 12px; font-size: 0.85rem;">Renommer</button>
+        <button class="btn-timer" onclick="deleteCurrentPlan()" style="flex: 1; margin: 0; justify-content: center; padding: 12px; font-size: 0.85rem; color: var(--danger); border-color: var(--danger-wash);">Supprimer</button>
     `;
     container.style.display = 'flex';
     container.title = estPersonnel ? '' : 'Ce programme provient de la synchronisation : vos modifications restent locales.';
@@ -932,7 +934,7 @@ function coachRenderStatsExtras() {
 
     const sessions = readSessions();
     if (sessions.length === 0) {
-        container.innerHTML = `<p style="color: var(--text-secondary); text-align: center;">Terminez une séance pour voir vos statistiques apparaître ici.</p>`;
+        container.innerHTML = `<p style="color: var(--ink-3);">Vos chiffres apparaîtront ici après votre première séance.</p>`;
         return;
     }
 
@@ -943,21 +945,21 @@ function coachRenderStatsExtras() {
     const tonnageSemaine = semaine.reduce((acc, s) => acc + (parseInt(s.tonnage) || 0), 0);
     const seriesSemaine = semaine.reduce((acc, s) => acc + (parseInt(s.seriesTotal) || 0), 0);
 
-    const tuile = (valeur, libelle, couleur) => `
-        <div style="flex: 1; min-width: 120px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 16px; padding: 1rem; text-align: center;">
-            <div style="font-size: 1.8rem; font-weight: 800; color: ${couleur}; line-height: 1.1;">${escapeHtml(valeur)}</div>
-            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;">${escapeHtml(libelle)}</div>
+    const cellule = (valeur, libelle) => `
+        <div class="stat-cell">
+            <div class="stat-value">${escapeHtml(valeur)}</div>
+            <div class="stat-label">${escapeHtml(libelle)}</div>
         </div>`;
 
-    container.innerHTML = `
-        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 2rem;">
-            ${tuile(streak > 0 ? `🔥 ${streak}` : '—', streak > 1 ? 'jours d\'affilée' : 'jour d\'affilée', 'var(--accent-color)')}
-            ${tuile(String(semaine.length), 'séances cette semaine', '#58a6ff')}
-            ${tuile(String(seriesSemaine), 'séries cette semaine', '#3fb950')}
-            ${tuile(tonnageSemaine > 0 ? `${tonnageSemaine}` : '—', 'kg soulevés (7 j)', '#FF6FD8')}
-            ${tuile(formatDuration(tempsTotal), 'temps total', '#ffb300')}
-        </div>
-    `;
+    const cellules = [
+        cellule(String(semaine.length), semaine.length > 1 ? 'séances cette semaine' : 'séance cette semaine'),
+        cellule(streak > 0 ? String(streak) : '—', streak > 1 ? 'jours de suite' : 'jour de suite'),
+        cellule(formatDuration(tempsTotal), 'temps total')
+    ];
+    if (seriesSemaine > 0) cellules.push(cellule(String(seriesSemaine), 'séries cette semaine'));
+    if (tonnageSemaine > 0) cellules.push(cellule(`${tonnageSemaine} kg`, 'soulevés (7 j)'));
+
+    container.innerHTML = `<div class="stat-row">${cellules.join('')}</div>`;
 }
 
 /** Petit graphique de progression (volume) pour un exercice. */
@@ -975,7 +977,7 @@ function coachProgressionChart(exId) {
         const jour = new Date(p.date);
         const etiquette = `${jour.getDate()}/${jour.getMonth() + 1}`;
         return `<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;" title="${escapeHtml(p.resume)}">
-                    <div style="width: 100%; max-width: 26px; height: ${hauteur}px; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #6FB2FF, #9958FF);"></div>
+                    <div style="width: 100%; max-width: 26px; height: ${hauteur}px; border-radius: 6px 6px 0 0; background: var(--accent);"></div>
                     <span style="font-size: 0.65rem; color: var(--text-secondary);">${escapeHtml(etiquette)}</span>
                 </div>`;
     }).join('');
@@ -983,11 +985,11 @@ function coachProgressionChart(exId) {
     const premier = points[0].volume;
     const dernier = points[points.length - 1].volume;
     const evolution = premier > 0 ? Math.round(((dernier - premier) / premier) * 100) : 0;
-    const couleur = evolution > 0 ? '#3fb950' : (evolution < 0 ? '#ff5555' : 'var(--text-secondary)');
+    const couleur = evolution > 0 ? 'var(--done)' : (evolution < 0 ? 'var(--danger)' : 'var(--text-secondary)');
     const signe = evolution > 0 ? '+' : '';
 
     return `
-        <div style="display: flex; align-items: flex-end; gap: 6px; height: 120px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 16px; padding: 12px;">
+        <div style="display: flex; align-items: flex-end; gap: 6px; height: 120px; background: var(--inset); border: 1px solid var(--border-color); border-radius: 16px; padding: 12px;">
             ${barres}
         </div>
         <div style="text-align: center; margin-top: 8px; font-size: 0.85rem; color: ${couleur};">
@@ -1015,13 +1017,13 @@ function coachRenderExerciseExtras(ex) {
 
     container.innerHTML = `
         ${rappel}
-        <h3 style="color: white; font-size: 1.1rem; margin: 1.5rem 0 0.75rem;">Progression</h3>
+        <h3 style="color: var(--ink); font-size: 1.1rem; margin: 1.5rem 0 0.75rem;">Progression</h3>
         ${coachProgressionChart(ex.id)}
-        ${historique ? `<h3 style="color: white; font-size: 1.1rem; margin: 1.5rem 0 0.75rem;">Dernières séances</h3>${historique}` : ''}
-        <button class="btn-timer" onclick="enrichExerciseFromCatalogue('${escapeHtml(String(ex.id))}')" style="width: 100%; justify-content: center; margin-top: 1.5rem; padding: 12px; font-size: 0.85rem;">🔎 Compléter depuis le catalogue</button>
+        ${historique ? `<h3 style="color: var(--ink); font-size: 1.1rem; margin: 1.5rem 0 0.75rem;">Dernières séances</h3>${historique}` : ''}
+        <button class="btn-timer" onclick="enrichExerciseFromCatalogue('${escapeHtml(String(ex.id))}')" style="width: 100%; justify-content: center; margin-top: 1.5rem; padding: 12px; font-size: 0.85rem;">Compléter depuis le catalogue</button>
         <div style="display: flex; gap: 10px; margin-top: 10px;">
-            <button class="btn-timer" onclick="openExerciseEditor('${escapeHtml(String(ex.id))}')" style="flex: 1; margin: 0; justify-content: center; padding: 12px; font-size: 0.85rem;">✏️ Modifier</button>
-            <button class="btn-timer" onclick="deleteExercise('${escapeHtml(String(ex.id))}', closeExModal)" style="flex: 1; margin: 0; justify-content: center; padding: 12px; font-size: 0.85rem; color: #ff5555; border-color: rgba(255,85,85,0.3);">🗑 Supprimer</button>
+            <button class="btn-timer" onclick="openExerciseEditor('${escapeHtml(String(ex.id))}')" style="flex: 1; margin: 0; justify-content: center; padding: 12px; font-size: 0.85rem;">Modifier</button>
+            <button class="btn-timer" onclick="deleteExercise('${escapeHtml(String(ex.id))}', closeExModal)" style="flex: 1; margin: 0; justify-content: center; padding: 12px; font-size: 0.85rem; color: var(--danger); border-color: var(--danger-wash);">Supprimer</button>
         </div>
     `;
 }

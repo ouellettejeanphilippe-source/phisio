@@ -248,3 +248,42 @@ test('mergeLogs and mergeSessions', async (t) => {
         assert.strictEqual(mergeSessions([{ planId: 'p1' }], []).length, 0);
     });
 });
+
+test('applySeedUpdates ajoute sans jamais écraser', () => {
+    const { applySeedUpdates } = require('./store.js');
+    const data = {
+        exercices: [{ id: '1', nom: 'Kegel', series: 9 }],
+        plans: [
+            { id: 'p2', nom: 'Mobilité Thoracique (PDF 1)', description: 'Ancienne' },
+            { id: 'p3', nom: 'Mon nom à moi', description: 'Perso' }
+        ]
+    };
+    const updates = [{
+        version: 2,
+        exercices: [{ id: '1', nom: 'Kegel (nouveau)', series: 2 }, { id: 'n1', nom: 'Bascules' }],
+        plans: [{ id: 'p-new', nom: 'Alta', exercices_ids: ['n1'] }],
+        renames: [
+            { from: { nom: 'Mobilité Thoracique (PDF 1)', description: 'Ancienne' }, to: { nom: 'Thoracique', description: 'Neuve' } },
+            { from: { nom: 'Stabilité Épaules (PDF 2)' }, to: { nom: 'Thoraco-scapulaire' } }
+        ]
+    }];
+
+    const r = applySeedUpdates(data, updates, 0);
+    assert.strictEqual(r.version, 2);
+    assert.strictEqual(r.added, 2);
+    // L'exercice existant n'est pas remplacé
+    assert.strictEqual(r.data.exercices.find(e => e.id === '1').series, 9);
+    assert.ok(r.data.exercices.some(e => e.id === 'n1'));
+    assert.ok(r.data.plans.some(p => p.id === 'p-new'));
+    // Renommé seulement s'il porte encore le nom d'origine
+    assert.strictEqual(r.data.plans.find(p => p.id === 'p2').nom, 'Thoracique');
+    assert.strictEqual(r.data.plans.find(p => p.id === 'p2').description, 'Neuve');
+    assert.strictEqual(r.data.plans.find(p => p.id === 'p3').nom, 'Mon nom à moi');
+    // L'original n'est pas modifié
+    assert.strictEqual(data.plans[0].nom, 'Mobilité Thoracique (PDF 1)');
+
+    // Déjà appliquée : rien ne bouge
+    const again = applySeedUpdates(r.data, updates, r.version);
+    assert.strictEqual(again.added, 0);
+    assert.strictEqual(again.renamed, 0);
+});

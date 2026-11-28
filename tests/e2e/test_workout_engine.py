@@ -57,6 +57,7 @@ def setup_page(page):
 
     # Inject mock data into localStorage
     page.evaluate(f"(data) => localStorage.setItem('fitness_data', JSON.stringify(data))", MOCK_DATA)
+    page.evaluate("localStorage.setItem('fitness_seed_version', '99')")
     page.evaluate("localStorage.setItem('fitness_sound_pref', '0')")
     # Ces tests valident le mode manuel ; la séance guidée a son propre test.
     page.evaluate("localStorage.setItem('fitness_guided_pref', '0')")
@@ -124,7 +125,7 @@ def test_quick_workout_flow(page):
     setup_page(page)
 
     # Go to Quick Workout
-    page.get_by_role("button", name="+ SÉANCE RAPIDE").click()
+    page.get_by_role("button", name="Séance libre").click()
     expect(page.locator("#quick-workout-section")).to_be_visible()
 
     # Select an exercise

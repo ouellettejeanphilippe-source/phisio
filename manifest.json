@@ -1,11 +1,11 @@
 {
-  "name": "Fitness Tracker Pro",
-  "short_name": "Fitness",
+  "name": "Carnet de physio",
+  "short_name": "Physio",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#0d1117",
-  "theme_color": "#0d1117",
-  "description": "Gérez vos programmes d'entraînement et vos exercices",
+  "background_color": "#f3efe6",
+  "theme_color": "#f3efe6",
+  "description": "Vos exercices de physio, guidés pas à pas",
   "icons": [
     {
       "src": "assets/icon-192.png",

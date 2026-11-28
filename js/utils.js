@@ -13,14 +13,14 @@ const EX_TEMPLATES = [
             <!-- Jambes -->
             <line x1="150" y1="250" x2="50" y2="290" stroke="${strokeColor}" stroke-width="12" stroke-linecap="round"/>
             <!-- Sol -->
-            <line x1="30" y1="300" x2="370" y2="300" stroke="#333" stroke-width="4" stroke-linecap="round"/>
+            <line x1="30" y1="300" x2="370" y2="300" stroke="#a2a6ab" stroke-width="4" stroke-linecap="round"/>
         `
     },
     {
         keywords: ["traction", "pull", "muscle up"],
         template: (strokeColor) => `
             <!-- Barre -->
-            <line x1="100" y1="100" x2="300" y2="100" stroke="#555" stroke-width="16" stroke-linecap="round"/>
+            <line x1="100" y1="100" x2="300" y2="100" stroke="#a2a6ab" stroke-width="16" stroke-linecap="round"/>
             <!-- Tête -->
             <circle cx="200" cy="150" r="25" fill="none" stroke="${strokeColor}" stroke-width="12"/>
             <!-- Bras (pliés) -->
@@ -60,7 +60,7 @@ const EX_TEMPLATES = [
             <!-- Bras derrière la tête -->
             <polyline points="190,270 240,200 300,230" fill="none" stroke="${strokeColor}" stroke-width="8" stroke-linejoin="round" stroke-dasharray="10,5"/>
             <!-- Sol -->
-            <line x1="50" y1="290" x2="350" y2="290" stroke="#333" stroke-width="4" stroke-linecap="round"/>
+            <line x1="50" y1="290" x2="350" y2="290" stroke="#a2a6ab" stroke-width="4" stroke-linecap="round"/>
         `
     },
     {
@@ -83,7 +83,7 @@ const EX_TEMPLATES = [
 
 function getDefaultSvgContent(strokeColor) {
     return `
-        <rect x="185" y="100" width="30" height="200" fill="#555" rx="5"/>
+        <rect x="185" y="100" width="30" height="200" fill="#a2a6ab" rx="5"/>
         <rect x="130" y="120" width="140" height="40" fill="${strokeColor}" rx="8"/>
         <rect x="100" y="140" width="200" height="20" fill="${strokeColor}" rx="5"/>
         <rect x="130" y="240" width="140" height="40" fill="${strokeColor}" rx="8"/>
@@ -119,8 +119,8 @@ function getExImage(ex) {
     }
 
     const name = (ex.nom || "").toLowerCase();
-    const bgColor = "#111111";
-    const strokeColor = "#b2ff05"; // --accent-color
+    const bgColor = "#ebe6db";
+    const strokeColor = "#2a4a7f"; // encre (--accent)
 
     // Recherche d'un modèle correspondant
     const matchedTemplate = EX_TEMPLATES.find(t =>
@@ -141,6 +141,75 @@ function getExImage(ex) {
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+/**
+ * Vrai si l'exercice a sa propre image. Sans elle, on n'affiche rien plutôt
+ * qu'un pictogramme générique qui ne montre pas le bon mouvement.
+ */
+function hasOwnImage(ex) {
+    return !!(ex && typeof ex.image === 'string' && ex.image.trim() !== '');
+}
+
+/** « 45 s », « 1 min », « 1 min 30 ». */
+function formatShortDuration(secs) {
+    const n = Math.max(0, Math.round(Number(secs) || 0));
+    if (n < 60) return `${n} s`;
+    const min = Math.floor(n / 60);
+    const reste = n % 60;
+    return reste ? `${min} min ${String(reste).padStart(2, '0')}` : `${min} min`;
+}
+
+/**
+ * La prescription d'un exercice, découpée comme sur la feuille du physio :
+ * le volume, le repos, la fréquence.
+ * @returns {Array<{kind: 'dose'|'rest'|'daily'|'weekly', text: string}>}
+ */
+function rxParts(ex) {
+    if (!ex) return [];
+    const series = Math.max(1, parseInt(ex.series, 10) || 1);
+    const valeur = Number(ex.valeur) || 0;
+    const prefixe = series > 1 ? `${series} × ` : '';
+    const cote = ex.unilateral ? ' par côté' : '';
+    let dose;
+    switch (ex.type) {
+        case 'secs':
+            dose = `${prefixe}${formatShortDuration(valeur)}${cote}`;
+            break;
+        case 'kegel':
+            dose = `${prefixe}${valeur} contraction${valeur > 1 ? 's' : ''}`;
+            break;
+        case 'distance':
+            dose = `${prefixe}${valeur} km`;
+            break;
+        case 'poids': {
+            const charge = Number(ex.poids) > 0 ? ` à ${ex.poids} kg` : '';
+            dose = `${prefixe}${valeur} rép.${charge}${cote}`;
+            break;
+        }
+        default:
+            dose = `${prefixe}${valeur} rép.${cote}`;
+    }
+
+    const parts = [{ kind: 'dose', text: dose }];
+    const repos = Number(ex.repos) || 0;
+    if (repos > 0 && series > 1) parts.push({ kind: 'rest', text: `repos ${formatShortDuration(repos)}` });
+
+    const parJour = parseInt(ex.par_jour, 10) || 0;
+    const parSemaine = parseInt(ex.frequence, 10) || 0;
+    if (parJour > 0) parts.push({ kind: 'daily', text: `${parJour}×/jour` });
+    else if (parSemaine > 0) parts.push({ kind: 'weekly', text: `${parSemaine}×/sem.` });
+    return parts;
+}
+
+/** La même prescription, prête à afficher (classe CSS .rx). */
+function rxHtml(ex) {
+    return rxParts(ex).map(p => {
+        const texte = escapeHtml(p.text);
+        if (p.kind === 'dose') return `<b>${texte}</b>`;
+        if (p.kind === 'daily') return `<span class="rx-daily">${texte}</span>`;
+        return `<span>${texte}</span>`;
+    }).join('<span class="rx-sep">·</span>');
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { getExImage, escapeHtml };
+    module.exports = { getExImage, escapeHtml, hasOwnImage, formatShortDuration, rxParts, rxHtml };
 }

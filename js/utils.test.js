@@ -81,3 +81,42 @@ test('getExImage function', async (t) => {
         });
     });
 });
+
+const { rxParts, rxHtml, formatShortDuration, hasOwnImage } = require('./utils.js');
+
+test('formatShortDuration', () => {
+    assert.strictEqual(formatShortDuration(45), '45 s');
+    assert.strictEqual(formatShortDuration(60), '1 min');
+    assert.strictEqual(formatShortDuration(90), '1 min 30');
+    assert.strictEqual(formatShortDuration(300), '5 min');
+});
+
+test('rxParts écrit la prescription comme la feuille du physio', () => {
+    const textes = ex => rxParts(ex).map(p => p.text);
+    assert.deepStrictEqual(textes({ type: 'reps', series: 2, valeur: 10, repos: 60, frequence: 5 }),
+        ['2 × 10 rép.', 'repos 1 min', '5×/sem.']);
+    // Une seule série : pas de « 1 × », pas de repos entre séries
+    assert.deepStrictEqual(textes({ type: 'reps', series: 1, valeur: 30, repos: 30, par_jour: 3 }),
+        ['30 rép.', '3×/jour']);
+    // La fréquence quotidienne prime sur l'hebdomadaire
+    assert.deepStrictEqual(textes({ type: 'secs', series: 3, valeur: 45, repos: 30, par_jour: 2, frequence: 5 }),
+        ['3 × 45 s', 'repos 30 s', '2×/jour']);
+    assert.deepStrictEqual(textes({ type: 'kegel', series: 3, valeur: 10, repos: 60 }),
+        ['3 × 10 contractions', 'repos 1 min']);
+    assert.deepStrictEqual(textes({ type: 'reps', series: 4, valeur: 10, unilateral: true }),
+        ['4 × 10 rép. par côté']);
+    assert.deepStrictEqual(textes({ type: 'poids', series: 3, valeur: 12, poids: 2.5 }),
+        ['3 × 12 rép. à 2.5 kg']);
+});
+
+test('rxHtml échappe et met la dose en avant', () => {
+    const html = rxHtml({ type: 'reps', series: 2, valeur: 10, par_jour: 3 });
+    assert.ok(html.startsWith('<b>2 × 10 rép.</b>'));
+    assert.ok(html.includes('class="rx-daily"'));
+});
+
+test('hasOwnImage', () => {
+    assert.strictEqual(hasOwnImage({ image: 'https://x/y.png' }), true);
+    assert.strictEqual(hasOwnImage({ image: '  ' }), false);
+    assert.strictEqual(hasOwnImage({}), false);
+});

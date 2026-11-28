@@ -142,6 +142,29 @@ function weekSummary(sessions, now) {
     };
 }
 
+/**
+ * Exercices à faire plusieurs fois par jour (champ `par_jour`, ex. « 3×/jour »
+ * sur la feuille du physio) et nombre de prises visé.
+ * @returns {{exercices: Array, cible: number}}
+ */
+function dailyRoutine(exercices) {
+    const liste = (exercices || []).filter(e => e && (parseInt(e.par_jour, 10) || 0) > 0);
+    const cible = liste.reduce((m, e) => Math.max(m, parseInt(e.par_jour, 10) || 0), 0);
+    return { exercices: liste, cible };
+}
+
+/**
+ * Prises du jour : nombre de séances d'aujourd'hui qui contiennent au moins
+ * un des exercices quotidiens.
+ */
+function dosesTakenToday(sessions, exIds, now) {
+    const ids = new Set((exIds || []).map(String));
+    if (ids.size === 0) return 0;
+    return sessionsOn(sessions, now || new Date())
+        .filter(s => Array.isArray(s.exercices) && s.exercices.some(e => e && ids.has(String(e.exId))))
+        .length;
+}
+
 function greeting(now) {
     const h = (now ? new Date(now) : new Date()).getHours();
     if (h < 5) return 'Bonne nuit';
@@ -152,6 +175,15 @@ function greeting(now) {
 /* ------------------------------------------------------------------ */
 /* Rendu (navigateur uniquement)                                       */
 /* ------------------------------------------------------------------ */
+
+
+/** Icônes au trait, même famille que la barre d'onglets. */
+const TODAY_ICONS = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg>',
+    breath: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3"></path><path d="M3 15h15a3 3 0 1 1-3 3"></path></svg>',
+    pick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2"></path></svg>',
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M8 9h8M8 13h8M8 17h5"></path></svg>'
+};
 
 /** Programme affiché en tête : celui du jour, ou celui choisi via « Changer ». */
 let todayOverridePlanId = null;
@@ -178,11 +210,13 @@ function renderToday() {
     document.getElementById('today-greeting').textContent = greeting(now);
     const streak = computeStreak(sessions, now);
     const streakEl = document.getElementById('today-streak');
-    streakEl.textContent = `🔥 ${streak}`;
-    streakEl.title = `${streak} jour${streak > 1 ? 's' : ''} d'affilée`;
+    streakEl.textContent = `${streak} jour${streak > 1 ? 's' : ''} de suite`;
+    streakEl.title = 'Jours consécutifs avec au moins une séance';
+    streakEl.style.display = streak === 0 ? 'none' : '';
     streakEl.classList.toggle('is-off', streak === 0);
 
     renderTodayHero(sessions, now);
+    renderTodayDaily(sessions, now);
     renderTodayWeek(sessions, now);
     renderTodayStats(sessions, now, streak);
     renderTodayShortcuts();
@@ -228,12 +262,11 @@ function renderTodayHero(sessions, now) {
         <h2 class="today-hero-title">${todayEsc(plan.nom)}</h2>
         ${plan.description ? `<p class="today-hero-desc">${todayEsc(plan.description)}</p>` : ''}
         <div class="today-chips">
-            ${duree ? `<span class="chip">⏱ ${duree}</span>` : ''}
+            ${duree ? `<span class="chip">${duree}</span>` : ''}
             <span class="chip">${exos.length} exercice${exos.length > 1 ? 's' : ''}</span>
-            <span class="chip">🎧 Guidé</span>
         </div>
         <ol class="today-exlist">${visibles}${reste}</ol>
-        <button type="button" class="today-cta" id="today-start">${faitAujourdhui ? '↻ Refaire la séance' : '▶ Commencer'}</button>
+        <button type="button" class="today-cta" id="today-start">${faitAujourdhui ? 'Refaire la séance' : `${TODAY_ICONS.play} Commencer`}</button>
         <div class="today-hero-links">
             <button type="button" id="today-details">Voir le détail</button>
             <button type="button" id="today-change">Changer de programme</button>
@@ -256,10 +289,52 @@ function renderTodayWeek(sessions, now) {
 
 function renderTodayStats(sessions, now, streak) {
     const s = weekSummary(sessions, now);
-    document.getElementById('today-stats').innerHTML = `
-        <div class="stat-tile"><div class="stat-value">${s.days}<small>/7</small></div><div class="stat-label">jours actifs</div></div>
-        <div class="stat-tile"><div class="stat-value">${s.minutes}<small> min</small></div><div class="stat-label">cette semaine</div></div>
-        <div class="stat-tile"><div class="stat-value">${streak}</div><div class="stat-label">jours d'affilée</div></div>`;
+    const morceaux = [
+        `<span><b>${s.days}</b> jour${s.days > 1 ? 's' : ''} actif${s.days > 1 ? 's' : ''} sur 7</span>`,
+        `<span><b>${s.minutes}</b> min cette semaine</span>`
+    ];
+    if (streak > 1) morceaux.push(`<span><b>${streak}</b> jours de suite</span>`);
+    document.getElementById('today-stats').innerHTML = morceaux.join('');
+}
+
+/** « Plusieurs fois par jour » : la petite routine et ses prises du jour (●●○). */
+function renderTodayDaily(sessions, now) {
+    const bloc = document.getElementById('today-daily-block');
+    const box = document.getElementById('today-daily');
+    if (!bloc || !box) return;
+    const { exercices, cible } = dailyRoutine(db.exercices);
+    if (!exercices.length) {
+        bloc.style.display = 'none';
+        return;
+    }
+    bloc.style.display = '';
+    const faites = dosesTakenToday(sessions, exercices.map(e => e.id), now);
+    const complet = faites >= cible;
+    const points = Array.from({ length: cible }, (_, i) =>
+        `<span class="dose${i < faites ? ' is-taken' : ''}"></span>`).join('');
+    const duree = formatEstimate(estimateWorkoutDuration(exercices));
+    const noms = exercices.map(e => todayEsc(e.nom)).join(', ');
+    const etat = complet ? 'Fait pour aujourd\'hui'
+        : `${faites} sur ${cible} aujourd'hui`;
+
+    box.innerHTML = `
+        <div class="daily${complet ? ' is-complete' : ''}">
+            <div class="daily-body">
+                <div class="daily-name">Petite routine</div>
+                <div class="daily-meta">${noms} · ${todayEsc(duree)}</div>
+                <div class="daily-doses"><span class="doses" aria-hidden="true">${points}</span><span>${etat}</span></div>
+            </div>
+            <button type="button" class="plan-play" id="today-daily-start" aria-label="Commencer la petite routine">${TODAY_ICONS.play}</button>
+        </div>`;
+    document.getElementById('today-daily-start').onclick = () => startDailyRoutine();
+}
+
+/** Lance les exercices quotidiens, une série chacun. */
+function startDailyRoutine() {
+    const { exercices } = dailyRoutine(db.exercices);
+    if (!exercices.length) return;
+    const clones = exercices.map(e => structuredClone(e));
+    startWorkout({ id: 'routine_quotidienne', nom: 'Petite routine', exercices_ids: clones.map(e => e.id) }, clones);
 }
 
 function renderTodayShortcuts() {
@@ -267,10 +342,10 @@ function renderTodayShortcuts() {
     const kegels = (db.exercices || []).filter(e => e.type === 'kegel');
     const items = [];
     if (kegels.length) {
-        items.push(`<button type="button" class="shortcut" onclick="startKegelExpress()"><span class="shortcut-icon">🌬️</span><span><strong>Kegel express</strong><small>${kegels.length > 1 ? `${kegels.length} exercices` : '1 exercice'} · ~${Math.max(1, Math.round(estimateWorkoutDuration(kegels) / 60))} min</small></span></button>`);
+        items.push(`<button type="button" class="shortcut" onclick="startKegelExpress()"><span class="shortcut-icon">${TODAY_ICONS.breath}</span><span><strong>Kegel express</strong><small>${kegels.length > 1 ? `${kegels.length} exercices` : '1 exercice'} · ~${Math.max(1, Math.round(estimateWorkoutDuration(kegels) / 60))} min</small></span></button>`);
     }
-    items.push(`<button type="button" class="shortcut" onclick="openQuickWorkoutSetup()"><span class="shortcut-icon">✨</span><span><strong>Séance libre</strong><small>choisir mes exercices</small></span></button>`);
-    items.push(`<button type="button" class="shortcut" onclick="switchTab('plans')"><span class="shortcut-icon">📋</span><span><strong>Tous les programmes</strong><small>${(db.plans || []).length} programmes</small></span></button>`);
+    items.push(`<button type="button" class="shortcut" onclick="openQuickWorkoutSetup()"><span class="shortcut-icon">${TODAY_ICONS.pick}</span><span><strong>Séance libre</strong><small>choisir mes exercices</small></span></button>`);
+    items.push(`<button type="button" class="shortcut" onclick="switchTab('plans')"><span class="shortcut-icon">${TODAY_ICONS.list}</span><span><strong>Tous les programmes</strong><small>${(db.plans || []).length} programmes</small></span></button>`);
     box.innerHTML = items.join('');
 }
 
@@ -347,6 +422,8 @@ if (typeof module !== 'undefined' && module.exports) {
         startOfWeek,
         weekStrip,
         weekSummary,
-        greeting
+        greeting,
+        dailyRoutine,
+        dosesTakenToday
     };
 }

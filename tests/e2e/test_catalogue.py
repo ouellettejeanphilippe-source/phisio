@@ -99,9 +99,10 @@ def fresh_page(context, console_errors):
     page.goto(BASE_URL)
     page.evaluate("localStorage.clear()")
     page.evaluate("(data) => localStorage.setItem('fitness_data', JSON.stringify(data))", LIBRARY)
+    page.evaluate("localStorage.setItem('fitness_seed_version', '99')")
     page.reload()
     page.evaluate("window.playBeep = () => {}")
-    page.wait_for_selector("#plans-grid .card", state="attached", timeout=30000)
+    page.wait_for_selector("#plans-grid .plan-row", state="attached", timeout=30000)
     return page
 
 
@@ -221,11 +222,11 @@ def test_enrich_exact_match(page):
 
     page.get_by_role("button", name="Exercices", exact=True).click()
     page.fill("#search-input", "Planche latérale")
-    page.locator("#exercices-grid .card").first.click()
+    page.locator("#exercices-grid .ex-row").first.click()
 
     page.once("dialog", lambda d: d.accept())
     page.locator("#modal-ex-extras").get_by_role(
-        "button", name="🔎 Compléter depuis le catalogue").click()
+        "button", name="Compléter depuis le catalogue").click()
     page.wait_for_timeout(300)
 
     ex = page.evaluate("db.exercices.find(e => e.id === '103')")
@@ -252,9 +253,9 @@ def test_no_silent_wrong_match(page):
     }""")
 
     page.fill("#search-input", "extension de la hanche")
-    page.locator("#exercices-grid .card").first.click()
+    page.locator("#exercices-grid .ex-row").first.click()
     page.locator("#modal-ex-extras").get_by_role(
-        "button", name="🔎 Compléter depuis le catalogue").click()
+        "button", name="Compléter depuis le catalogue").click()
 
     # Pas de dialogue de confirmation : on ouvre directement le choix manuel.
     expect(page.locator("#modal-discover")).to_have_class(re.compile(r"active"))
@@ -288,10 +289,10 @@ def test_enrichment_never_overwrites(page):
     print("Testing Enrichment Preserves User Text...")
     page.get_by_role("button", name="Exercices", exact=True).click()
     page.fill("#search-input", "Rotation thoracique")
-    page.locator("#exercices-grid .card").first.click()
+    page.locator("#exercices-grid .ex-row").first.click()
 
     page.locator("#modal-ex-extras").get_by_role(
-        "button", name="🔎 Compléter depuis le catalogue").click()
+        "button", name="Compléter depuis le catalogue").click()
 
     # « Rotation thoracique » ressemble à « Rotation thoracique à genoux »
     # sans l'égaler : l'application fait choisir plutôt que de trancher seule.
@@ -313,7 +314,7 @@ def test_quick_workout_suggestions_use_catalogue(page):
         page.evaluate(f"document.querySelector('{modal}').classList.remove('active')")
 
     page.get_by_role("button", name="Programmes", exact=True).click()
-    page.get_by_role("button", name="+ SÉANCE RAPIDE").click()
+    page.get_by_role("button", name="Séance libre").click()
     page.fill("#search-input", "planche")
     expect(page.locator("#web-suggestions-container")).to_be_visible()
     expect(page.locator("#web-exercices-grid")).to_contain_text("Planche")
@@ -325,8 +326,10 @@ def test_delete_catalogue_keeps_user_data(page):
     page.get_by_role("button", name="Paramètres").click()
     expect(page.locator("#catalogue-status")).to_contain_text("disponibles hors connexion")
 
+    # Le catalogue est rangé dans la partie « Avancé » des réglages
+    page.locator(".settings-advanced > summary").click()
     page.once("dialog", lambda d: d.accept())
-    page.get_by_role("button", name="🗑️ Supprimer").click()
+    page.locator("#btn-delete-catalogue").click()
 
     assert not page.evaluate("catalogueIsReady()"), "Le catalogue doit être supprimé"
     assert page.evaluate("db.exercices.length") > 0, "La bibliothèque doit être intacte"

@@ -3,18 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FitTrack</title>
+    <title>Carnet de physio</title>
 
     <!-- Configuration PWA -->
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="assets/icon-192.png">
     <link rel="icon" href="assets/icon-192.png">
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#f3efe6" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#15171a" media="(prefers-color-scheme: dark)">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-    <!-- Utilisation d'une police moderne sans-serif -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Titres : Fraunces (l'encre d'une feuille imprimée). Texte : Lexend, dessinée pour
+         la lisibilité : elle reste nette de loin, téléphone posé sur le tapis. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&family=Fraunces:opsz,wght@9..144,400..600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -22,8 +26,7 @@
     <!-- Sidebar / Bottom Navigation -->
     <div class="sidebar">
         <div class="brand">
-            <div class="brand-icon"></div>
-            FitTrack Pro
+            Carnet de physio
         </div>
         <button class="nav-item active" data-tab="today" onclick="switchTab('today')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path><path d="M10 21v-6h4v6"></path></svg>
@@ -63,17 +66,17 @@
         </div>
 
         <div id="error-container" class="error-msg"></div>
-        <div id="success-container" class="error-msg" style="color: #3fb950; background: rgba(63, 185, 80, 0.1); border-color: #3fb950;"></div>
+        <div id="success-container" class="error-msg"></div>
         <div id="loader" class="loader"></div>
 
         <!-- Bandeau de reprise d'une séance interrompue -->
-        <div id="resume-banner" style="display: none; align-items: center; gap: 12px; flex-wrap: wrap; background: linear-gradient(135deg, rgba(153,88,255,0.18), rgba(111,178,255,0.18)); border: 1px solid rgba(153,88,255,0.45); border-radius: 16px; padding: 14px 16px; margin-bottom: 1.5rem;">
+        <div id="resume-banner" class="resume-banner">
             <div style="flex: 1; min-width: 200px;">
-                <div style="color: white; font-weight: 700; margin-bottom: 2px;">⏸ Séance interrompue</div>
-                <div id="resume-banner-text" style="color: var(--text-secondary); font-size: 0.9rem;"></div>
+                <div class="resume-title">Séance interrompue</div>
+                <div id="resume-banner-text" class="resume-text"></div>
             </div>
-            <button class="btn-action" onclick="resumeWorkout()" style="width: auto; margin-top: 0; padding: 10px 18px; font-size: 0.9rem;">REPRENDRE</button>
-            <button class="btn-timer" onclick="discardResumableWorkout()" style="width: auto; margin: 0; padding: 10px 14px; font-size: 0.85rem;">Abandonner</button>
+            <button class="btn-action" onclick="resumeWorkout()">Reprendre</button>
+            <button class="btn-timer" onclick="discardResumableWorkout()">Abandonner</button>
         </div>
 
         <!-- Aujourd'hui (js/today.js) : l'accueil -->
@@ -92,6 +95,11 @@
             </div>
 
             <div class="today-hero" id="today-hero"></div>
+
+            <div class="today-block" id="today-daily-block" style="display: none;">
+                <div class="today-block-title">Plusieurs fois par jour</div>
+                <div id="today-daily"></div>
+            </div>
 
             <div class="today-block">
                 <div class="today-block-title">Cette semaine</div>
@@ -112,42 +120,59 @@
 
         <!-- Plans Section -->
         <div id="plans-section" class="section">
-            <div class="section-actions">
-                <button class="btn-timer" onclick="createNewPlan()" style="width: auto; margin-top: 0; padding: 10px 20px; font-size: 0.9rem; justify-content: center;">+ NOUVEAU PROGRAMME</button>
-                <button class="btn-action" onclick="openQuickWorkoutSetup()" style="width: auto; margin-top: 0; padding: 10px 20px; font-size: 0.9rem;">+ SÉANCE RAPIDE</button>
+            <div class="section-head">
+                <div>
+                    <h1 class="section-title">Programmes</h1>
+                    <div class="section-sub">Les séances prescrites, et votre semaine type.</div>
+                </div>
             </div>
-            <div class="grid" id="plans-grid"></div>
+            <div class="section-actions">
+                <button class="btn-action" onclick="openQuickWorkoutSetup()">Séance libre</button>
+                <button class="btn-timer" onclick="createNewPlan()">Nouveau programme</button>
+            </div>
+            <div id="plans-grid"></div>
         </div>
 
         <!-- Exercices Section -->
         <div id="exercices-section" class="section">
-            <div class="section-actions section-actions-split">
-                <div id="exercices-tags-container" class="tags-container" style="flex: 1; margin-bottom: 0;"></div>
-                <button class="btn-timer" onclick="openExerciseEditor(null)" style="width: auto; margin-left: 10px; margin-top: 0; padding: 10px 15px; font-size: 0.9rem; justify-content: center; white-space: nowrap;">+ NOUVEL EXERCICE</button>
-                <button class="btn-action" onclick="openDiscover()" style="width: auto; margin-left: 10px; margin-top: 0; padding: 10px 15px; font-size: 0.9rem; background: linear-gradient(135deg, #10b981, #059669); white-space: nowrap;"><svg style="width:16px; height:16px; margin-right:5px; vertical-align:middle;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> DÉCOUVRIR</button>
+            <div class="section-head">
+                <div>
+                    <h1 class="section-title">Exercices</h1>
+                    <div class="section-sub" id="exercices-count"></div>
+                </div>
             </div>
+            <div class="section-actions">
+                <button class="btn-timer" onclick="openExerciseEditor(null)">Nouvel exercice</button>
+                <button class="btn-timer" onclick="openDiscover()">Découvrir</button>
+            </div>
+            <div id="exercices-tags-container" class="tags-container"></div>
 
-            <div class="grid" id="exercices-grid"></div>
+            <div id="exercices-grid"></div>
         </div>
 
         <!-- Statistics Section -->
         <div id="stats-section" class="section">
-            <div class="card" style="max-width: 800px; margin: 0 auto; cursor: default; padding: 2rem;">
-                <h2 style="color: white; margin-bottom: 1rem; font-size: 1.5rem;">Votre progression</h2>
+            <div class="stats-wrap">
+                <div class="section-head">
+                    <div>
+                        <h1 class="section-title">Suivi</h1>
+                        <div class="section-sub">Votre régularité et votre ressenti, séance après séance.</div>
+                    </div>
+                </div>
                 <div id="stats-summary"></div>
 
-                <h2 style="color: white; margin-bottom: 1rem; font-size: 1.5rem;">Aperçu Hebdomadaire</h2>
-                <div id="stats-weekly-chart" style="display: flex; align-items: flex-end; justify-content: space-around; height: 150px; background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 20px; margin-bottom: 2rem; border: 1px solid rgba(255,255,255,0.05);">
+                <h2>Les 7 derniers jours</h2>
+                <div id="stats-weekly-chart" class="stats-panel" style="display: flex; align-items: flex-end; justify-content: space-around; height: 150px;">
                     <!-- Weekly chart dynamically generated -->
                 </div>
 
-                <h3 style="color: white; margin-bottom: 1rem; font-size: 1.2rem;">Activité des 30 derniers jours</h3>
-                <div id="stats-heatmap" style="display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 2rem; justify-content: center; align-items: center; background: rgba(0,0,0,0.3); padding: 1.5rem; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05);">
+                <h2>Zones travaillées cette semaine</h2>
+                <div id="stats-heatmap" class="stats-panel" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
                     <!-- Heatmap dynamically generated -->
                 </div>
 
-                <h3 style="color: white; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem; margin-top: 1rem;">Historique des séances</h3>
-                <div id="stats-history-list" style="display: flex; flex-direction: column; gap: 10px;">
+                <h2>Historique des séances</h2>
+                <div id="stats-history-list" style="display: flex; flex-direction: column; gap: 8px;">
                     <!-- History list dynamically generated -->
                 </div>
             </div>
@@ -155,147 +180,139 @@
 
         <!-- Quick Workout Section -->
         <div id="quick-workout-section" class="section">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-                <h2 style="color: white;">Sélectionnez vos exercices</h2>
-                <div style="display: flex; gap: 10px;">
-                    <button class="btn-timer" onclick="openQuickWorkoutSettings()" style="width: auto; margin-top: 0; padding: 10px 20px; font-size: 0.9rem;" id="btn-settings-quick" disabled>⚙️ CONFIGURER</button>
-                    <button class="btn-action" onclick="startQuickWorkout()" style="width: auto; margin-top: 0; padding: 10px 20px; font-size: 0.9rem;" id="btn-start-quick" disabled>DÉMARRER (<span id="quick-count">0</span>)</button>
+            <div class="section-head">
+                <div>
+                    <h1 class="section-title">Séance libre</h1>
+                    <div class="section-sub">Cochez les exercices à faire maintenant.</div>
                 </div>
+            </div>
+            <div class="section-actions">
+                <button class="btn-action" onclick="startQuickWorkout()" id="btn-start-quick" disabled>Démarrer (<span id="quick-count">0</span>)</button>
+                <button class="btn-timer" onclick="openQuickWorkoutSettings()" id="btn-settings-quick" disabled>Régler séries et repos</button>
             </div>
             <div id="quick-tags-container" class="tags-container"></div>
             <div class="grid" id="quick-exercices-grid" style="margin-bottom: 2rem;"></div>
 
             <div id="web-suggestions-container" style="display: none;">
-                <h3 style="color: var(--text-secondary); margin-bottom: 1rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">Suggestions Web (En ligne)</h3>
-                <div id="web-loading" style="color: var(--accent-color); font-size: 0.9rem; margin-bottom: 1rem; display: none;">⏳ Recherche de suggestions...</div>
+                <h3 style="color: var(--ink-3); margin-bottom: 1rem; border-top: 1px solid var(--rule); padding-top: 1.5rem;">Suggestions du catalogue</h3>
+                <div id="web-loading" style="color: var(--accent); font-size: 0.9rem; margin-bottom: 1rem; display: none;">Recherche de suggestions…</div>
                 <div class="grid" id="web-exercices-grid"></div>
             </div>
         </div>
 
         <!-- Settings Section -->
         <div id="settings-section" class="section">
-            <div class="card" style="max-width: 600px; margin: 0 auto; cursor: default; padding: 2rem;">
-                <h2 style="color: white; margin-bottom: 1rem; font-size: 1.5rem;">Synchronisation</h2>
-                <p style="margin-bottom: 1.5rem; color: var(--text-secondary);">
-                    Connectez votre application à Google Sheets via Apps Script pour télécharger vos données. Une fois téléchargées, elles seront sauvegardées sur votre appareil et accessibles <strong>sans connexion internet</strong>.
-                </p>
-                <div style="margin-bottom: 1rem;">
-                    <label style="display: block; margin-bottom: 0.5rem; color: white;">URL de l'API (Google Apps Script) :</label>
-                    <input type="text" id="api-url" class="search-bar" style="width: 100%; border-radius: 6px;" placeholder="https://script.google.com/macros/s/.../exec">
-                </div>
-                <div style="display: flex; gap: 10px; margin-top: 2rem; flex-wrap: wrap;">
-                    <button id="btn-sync" aria-label="Synchroniser les données avec l'URL" onclick="syncData()" style="background-color: var(--accent-color); color: #000; border: none; padding: 12px 20px; border-radius: 30px; cursor: pointer; font-weight: 700; flex: 1; min-width: 200px; text-transform: uppercase; transition: opacity 0.3s;">
-                        ⬇️ Synchroniser
-                    </button>
-                </div>
-                <div id="sync-status" style="margin-top: 1.5rem; font-size: 0.9rem; color: var(--text-secondary); text-align: center;"></div>
-            </div>
-
-            <div class="card" style="max-width: 600px; margin: 2rem auto; cursor: default; padding: 2rem;">
-                <h2 style="color: white; margin-bottom: 1rem; font-size: 1.5rem;">Catalogue d'exercices</h2>
-                <p style="margin-bottom: 1.5rem; color: var(--text-secondary);">
-                    Téléchargez une fois la base publique <strong>wger</strong> (environ 900 exercices avec consignes, muscles ciblés et images).
-                    Elle est ensuite stockée sur l'appareil : la recherche et les suggestions fonctionnent <strong>sans connexion</strong>.
-                </p>
-                <div id="catalogue-status" style="margin-bottom: 1rem; font-size: 0.9rem; color: var(--text-secondary); text-align: center;"></div>
-                <div id="catalogue-progress" style="display: none; margin-bottom: 1rem;">
-                    <div style="height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden;">
-                        <div id="catalogue-progress-bar" style="height: 100%; width: 0%; background: var(--accent-gradient); transition: width 0.3s;"></div>
-                    </div>
-                    <div id="catalogue-progress-text" style="text-align: center; font-size: 0.85rem; color: var(--text-secondary); margin-top: 6px;"></div>
-                </div>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <button id="btn-download-catalogue" onclick="downloadCatalogueUI()" style="background-color: var(--accent-color); color: #000; border: none; padding: 12px 20px; border-radius: 30px; cursor: pointer; font-weight: 700; flex: 1; min-width: 180px; text-transform: uppercase;">
-                        ⬇️ Télécharger
-                    </button>
-                    <button id="btn-delete-catalogue" onclick="deleteCatalogueUI()" style="display: none; background-color: transparent; color: #ff3333; border: 1px solid #ff3333; padding: 12px 20px; border-radius: 30px; cursor: pointer; font-weight: 700; flex: 1; min-width: 180px; text-transform: uppercase;">
-                        🗑️ Supprimer
-                    </button>
-                </div>
-                <p style="margin-top: 1rem; font-size: 0.8rem; color: var(--text-secondary); text-align: center;">
-                    Source : <a href="https://wger.de" target="_blank" rel="noopener" style="color: var(--accent-color);">wger.de</a> — contenu sous licence CC-BY-SA.
-                </p>
-            </div>
-
-            <div class="card" style="max-width: 600px; margin: 2rem auto; cursor: default; padding: 2rem;">
-                <h2 style="color: white; margin-bottom: 1rem; font-size: 1.5rem;">Sauvegarde &amp; restauration</h2>
-                <p style="margin-bottom: 1.5rem; color: var(--text-secondary);">
-                    Vos données vivent dans la mémoire de ce navigateur : elles disparaissent si vous effacez les données du site ou changez d'appareil.
-                    <strong>Exportez régulièrement</strong> — le fichier contient vos programmes, votre historique et toutes vos performances.
-                </p>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <button aria-label="Exporter la sauvegarde complète" onclick="exportBackup()" style="background-color: var(--accent-color); color: #000; border: none; padding: 12px 20px; border-radius: 30px; cursor: pointer; font-weight: 700; flex: 1; min-width: 180px; text-transform: uppercase;">
-                        📤 Exporter
-                    </button>
-                    <button aria-label="Importer une sauvegarde" onclick="triggerImportBackup()" style="background-color: transparent; color: var(--text-primary); border: 1px solid var(--border-color); padding: 12px 20px; border-radius: 30px; cursor: pointer; font-weight: 700; flex: 1; min-width: 180px; text-transform: uppercase;">
-                        📥 Importer
-                    </button>
-                    <input type="file" id="import-file-input" accept="application/json,.json" style="display: none;" onchange="handleImportFile(this)">
-                </div>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
-                    <button id="btn-restore-snapshot" aria-label="Restaurer la copie de secours" onclick="restoreSnapshot()" style="display: none; background-color: transparent; color: #ffb300; border: 1px solid rgba(255,179,0,0.4); padding: 12px 20px; border-radius: 30px; cursor: pointer; font-weight: 700; flex: 1; min-width: 180px; text-transform: uppercase;">
-                        ↩️ Annuler la dernière opération
-                    </button>
-                    <button aria-label="Vider les données locales" onclick="clearData()" style="background-color: transparent; color: #ff3333; border: 1px solid #ff3333; padding: 12px 20px; border-radius: 30px; cursor: pointer; font-weight: 700; flex: 1; min-width: 180px; text-transform: uppercase;">
-                        🗑️ Vider
-                    </button>
-                </div>
-                <div id="storage-info" style="margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-secondary); text-align: center;"></div>
-            </div>
-
-            <div class="card" style="max-width: 600px; margin: 2rem auto; cursor: default; padding: 2rem;">
-                <h2 style="color: white; margin-bottom: 1rem; font-size: 1.5rem;">Préférences</h2>
-
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--border-color); padding-top: 1rem; margin-top: 1rem;">
+            <div class="settings-wrap">
+                <div class="section-head">
                     <div>
-                        <div style="color: white; font-weight: 600;">Séance guidée</div>
-                        <div style="color: var(--text-secondary); font-size: 0.85rem;">L'application rythme les répétitions, chronomètre les maintiens et enchaîne repos et exercices toute seule</div>
+                        <h1 class="section-title">Réglages</h1>
+                    </div>
+                </div>
+
+                <div class="settings-card">
+                    <h2>Pendant la séance</h2>
+                <div class="pref-row">
+                    <div>
+                        <div class="pref-title">Séance guidée</div>
+                        <div class="pref-desc">L'application rythme les répétitions, chronomètre les maintiens et enchaîne repos et exercices toute seule</div>
                     </div>
                     <label style="position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0;">
                         <input type="checkbox" id="toggle-guided" aria-label="Activer ou désactiver la séance guidée" style="opacity: 0; width: 0; height: 0;" onchange="toggleGuidedPref()">
-                        <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--surface-hover); transition: .4s; border-radius: 34px; border: 1px solid var(--border-color);" id="guided-slider">
-                            <span style="position: absolute; height: 20px; width: 20px; left: 4px; bottom: 3px; background-color: var(--text-secondary); transition: .4s; border-radius: 50%;" id="guided-knob"></span>
+                        <span style="position: absolute; cursor: pointer; inset: 0; background-color: var(--inset); transition: .2s; border-radius: 34px; border: 1px solid var(--rule);" id="guided-slider">
+                            <span style="position: absolute; height: 20px; width: 20px; left: 4px; bottom: 3px; background-color: var(--ink-3); transition: .2s; border-radius: 50%;" id="guided-knob"></span>
                         </span>
                     </label>
                 </div>
-
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--border-color); padding-top: 1rem; margin-top: 1rem; margin-bottom: 1rem;">
+                <div class="pref-row">
                     <div>
-                        <div style="color: white; font-weight: 600;">Guidage vocal</div>
-                        <div style="color: var(--text-secondary); font-size: 0.85rem;">Annonce les exercices, compte les répétitions et donne les consignes à voix haute</div>
+                        <div class="pref-title">Guidage vocal</div>
+                        <div class="pref-desc">Annonce les exercices, compte les répétitions et donne les consignes à voix haute</div>
                     </div>
                     <label style="position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0;">
                         <input type="checkbox" id="toggle-voice" aria-label="Activer ou désactiver le guidage vocal" style="opacity: 0; width: 0; height: 0;" onchange="toggleVoicePref()">
-                        <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--surface-hover); transition: .4s; border-radius: 34px; border: 1px solid var(--border-color);" id="voice-slider">
-                            <span style="position: absolute; height: 20px; width: 20px; left: 4px; bottom: 3px; background-color: var(--text-secondary); transition: .4s; border-radius: 50%;" id="voice-knob"></span>
+                        <span style="position: absolute; cursor: pointer; inset: 0; background-color: var(--inset); transition: .2s; border-radius: 34px; border: 1px solid var(--rule);" id="voice-slider">
+                            <span style="position: absolute; height: 20px; width: 20px; left: 4px; bottom: 3px; background-color: var(--ink-3); transition: .2s; border-radius: 50%;" id="voice-knob"></span>
                         </span>
                     </label>
                 </div>
-                <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                <div class="pref-row">
                     <div>
-                        <div style="color: white; font-weight: 600;">Effets sonores</div>
-                        <div style="color: var(--text-secondary); font-size: 0.85rem;">Bips de fin de repos et alertes</div>
+                        <div class="pref-title">Effets sonores</div>
+                        <div class="pref-desc">Bips de fin de repos et alertes</div>
                     </div>
                     <label style="position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0;">
                         <input type="checkbox" id="toggle-sound" aria-label="Activer ou désactiver les effets sonores" style="opacity: 0; width: 0; height: 0;" onchange="toggleSoundPref()">
-                        <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--surface-hover); transition: .4s; border-radius: 34px; border: 1px solid var(--border-color);" id="toggle-slider">
-                            <span style="position: absolute; height: 20px; width: 20px; left: 4px; bottom: 3px; background-color: var(--text-secondary); transition: .4s; border-radius: 50%;" id="toggle-knob"></span>
+                        <span style="position: absolute; cursor: pointer; inset: 0; background-color: var(--inset); transition: .2s; border-radius: 34px; border: 1px solid var(--rule);" id="toggle-slider">
+                            <span style="position: absolute; height: 20px; width: 20px; left: 4px; bottom: 3px; background-color: var(--ink-3); transition: .2s; border-radius: 50%;" id="toggle-knob"></span>
                         </span>
                     </label>
                 </div>
-
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--border-color); padding-top: 1rem; margin-top: 1rem;">
+                <div class="pref-row">
                     <div>
-                        <div style="color: white; font-weight: 600;">Reprendre mes dernières charges</div>
-                        <div style="color: var(--text-secondary); font-size: 0.85rem;">Chaque séance démarre sur ce que vous avez réellement réalisé la fois précédente</div>
+                        <div class="pref-title">Reprendre mes dernières valeurs</div>
+                        <div class="pref-desc">Chaque séance démarre sur ce que vous avez réellement fait la fois précédente</div>
                     </div>
                     <label style="position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0;">
                         <input type="checkbox" id="toggle-prefill" aria-label="Reprendre les valeurs de la dernière séance" style="opacity: 0; width: 0; height: 0;" onchange="togglePrefillPref()">
-                        <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--surface-hover); transition: .4s; border-radius: 34px; border: 1px solid var(--border-color);" id="prefill-slider">
-                            <span style="position: absolute; height: 20px; width: 20px; left: 4px; bottom: 3px; background-color: var(--text-secondary); transition: .4s; border-radius: 50%;" id="prefill-knob"></span>
+                        <span style="position: absolute; cursor: pointer; inset: 0; background-color: var(--inset); transition: .2s; border-radius: 34px; border: 1px solid var(--rule);" id="prefill-slider">
+                            <span style="position: absolute; height: 20px; width: 20px; left: 4px; bottom: 3px; background-color: var(--ink-3); transition: .2s; border-radius: 50%;" id="prefill-knob"></span>
                         </span>
                     </label>
                 </div>
+                </div>
+
+                <div class="settings-card">
+                    <h2>Sauvegarde</h2>
+                    <p>Vos données vivent dans ce navigateur : elles disparaissent si vous effacez les données du site ou changez de téléphone. Exportez de temps en temps : le fichier contient vos programmes, votre historique et votre ressenti.</p>
+                    <div class="settings-buttons">
+                        <button class="btn-action" aria-label="Exporter la sauvegarde complète" onclick="exportBackup()">Exporter</button>
+                        <button class="btn-timer" aria-label="Importer une sauvegarde" onclick="triggerImportBackup()">Importer</button>
+                        <input type="file" id="import-file-input" accept="application/json,.json" style="display: none;" onchange="handleImportFile(this)">
+                    </div>
+                    <div class="settings-buttons" style="margin-top: 8px;">
+                        <button id="btn-restore-snapshot" class="btn-timer" aria-label="Restaurer la copie de secours" onclick="restoreSnapshot()" style="display: none;">Annuler la dernière opération</button>
+                    </div>
+                    <div id="storage-info" class="settings-status"></div>
+                </div>
+
+                <details class="settings-advanced">
+                    <summary>Avancé</summary>
+
+                    <div class="settings-card">
+                        <h2>Synchronisation Google Sheets</h2>
+                        <p>Importe vos exercices et programmes depuis une feuille Google, via Apps Script. Rien de ce que vous avez créé ici n'est supprimé.</p>
+                        <label for="api-url" class="field-label">URL de l'API (Google Apps Script)</label>
+                        <input type="text" id="api-url" class="field" placeholder="https://script.google.com/macros/s/.../exec">
+                        <div class="settings-buttons" style="margin-top: 12px;">
+                            <button id="btn-sync" class="btn-action" aria-label="Synchroniser les données avec l'URL" onclick="syncData()">Synchroniser</button>
+                        </div>
+                        <div id="sync-status" class="settings-status"></div>
+                    </div>
+
+                    <div class="settings-card">
+                        <h2>Catalogue d'exercices</h2>
+                        <p>La base publique <a href="https://wger.de" target="_blank" rel="noopener">wger</a> (environ 900 exercices, licence CC-BY-SA), téléchargée une fois puis consultable sans connexion. Elle sert à « Découvrir » et à compléter une fiche.</p>
+                        <div id="catalogue-status" class="settings-status" style="margin: 0 0 12px;"></div>
+                        <div id="catalogue-progress" style="display: none; margin-bottom: 12px;">
+                            <div style="height: 6px; background: var(--inset); border-radius: 3px; overflow: hidden;">
+                                <div id="catalogue-progress-bar" style="height: 100%; width: 0%; background: var(--accent); transition: width 0.3s;"></div>
+                            </div>
+                            <div id="catalogue-progress-text" class="settings-status"></div>
+                        </div>
+                        <div class="settings-buttons">
+                            <button id="btn-download-catalogue" class="btn-timer" onclick="downloadCatalogueUI()">Télécharger</button>
+                            <button id="btn-delete-catalogue" class="btn-timer btn-danger" onclick="deleteCatalogueUI()" style="display: none;">Supprimer</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <h2>Effacer</h2>
+                        <p>Supprime tous vos programmes, exercices et votre historique de cet appareil. Une copie de secours est gardée juste avant.</p>
+                        <div class="settings-buttons">
+                            <button class="btn-timer btn-danger" aria-label="Vider les données locales" onclick="clearData()">Vider les données</button>
+                        </div>
+                    </div>
+                </details>
             </div>
         </div>
     </div>
@@ -309,15 +326,15 @@
             <p id="modal-desc" style="font-size: 1.1rem; margin-bottom: 2rem; color: var(--text-primary);"></p>
 
             <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
-                <button class="btn-action" id="btn-start-workout" style="flex: 2; margin-top: 0;">▶ DÉMARRER</button>
-                <button class="btn-timer" id="btn-add-calendar" onclick="addPlanToCalendar()" style="flex: 1; margin-top: 0; justify-content: center; font-size: 0.8rem; padding: 16px;">📅 Rappel</button>
+                <button class="btn-action" id="btn-start-workout" style="flex: 2; margin-top: 0;">▶ Démarrer</button>
+                <button class="btn-timer" id="btn-add-calendar" onclick="addPlanToCalendar()" style="flex: 1; margin-top: 0; justify-content: center; font-size: 0.8rem; padding: 16px;">Rappel</button>
             </div>
 
             <div id="plan-actions" style="display: none; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap;"></div>
 
-            <button class="btn-timer" id="btn-save-plan" onclick="saveTempPlan()" style="width: 100%; justify-content: center; margin-bottom: 2rem; margin-top: 0; font-size: 0.9rem; padding: 12px; background: rgba(255,255,255,0.05); color: white; border: 1px dashed var(--border-color);">💾 SAUVEGARDER COMME NOUVEAU PROGRAMME</button>
+            <button class="btn-timer" id="btn-save-plan" onclick="saveTempPlan()" style="width: 100%; justify-content: center; margin-bottom: 2rem; margin-top: 0; font-size: 0.9rem; padding: 12px; background: var(--wash); color: var(--ink); border: 1px dashed var(--border-color);">Enregistrer comme nouveau programme</button>
 
-            <h3 style="color: white; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem;">Exercices de la séance</h3>
+            <h3 style="color: var(--ink); border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem;">Exercices de la séance</h3>
             <ul class="ex-list" id="modal-ex-list"></ul>
         </div>
     </div>
@@ -325,8 +342,8 @@
     <!-- Workout Sequence Fullscreen -->
     <div id="workout-screen" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: var(--bg-color); z-index: 2000; flex-direction: column; overflow: hidden;">
         <!-- Header -->
-        <div style="padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background-color: #050505;">
-            <button onclick="quitWorkout()" style="background: none; border: none; color: #ff3333; font-weight: bold; font-size: 1rem; cursor: pointer;">✕ QUITTER</button>
+        <div style="padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background-color: var(--paper);">
+            <button onclick="quitWorkout()" class="workout-quit">✕ Quitter</button>
             <div id="workout-progress" style="color: var(--text-secondary); font-weight: 600;">1 / 5</div>
         </div>
 
@@ -334,10 +351,10 @@
         <div id="workout-content" style="flex: 1; display: flex; flex-direction: column; padding: 20px; overflow-y: auto;">
             <!-- Exercice View -->
             <div id="workout-ex-view" style="display: flex; flex-direction: column; height: 100%;">
-            <h2 id="workout-ex-title" style="font-size: 3rem; text-align: center; margin-bottom: 10px; color: white; letter-spacing: -1px; margin-top: 2rem;">Pompes</h2>
+            <h2 id="workout-ex-title" style="font-size: clamp(1.7rem, 7vw, 2.4rem); line-height: 1.15; text-align: center; margin: 1.25rem 0 10px;">Pompes</h2>
             <div id="workout-ex-meta" style="text-align: center; margin-bottom: 10px; display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <span class="tag" id="workout-ex-target" style="font-size: 1.1rem; padding: 8px 16px; background: var(--accent-dark); color: var(--accent-color);">3 x 10 reps</span>
-                <button class="btn-timer" onclick="openEditCurrentEx()" style="margin: 0; padding: 8px 16px; font-size: 0.9rem;">✏️ Modifier</button>
+                <button class="btn-timer" onclick="openEditCurrentEx()" style="margin: 0; padding: 8px 16px; font-size: 0.9rem;">Modifier</button>
                 </div>
             <div id="workout-last-perf" style="text-align: center; margin-bottom: 1.5rem; font-size: 0.95rem; color: var(--text-secondary);"></div>
 
@@ -348,9 +365,9 @@
 
                     <!-- Interactive Reps Tracking Section -->
                     <div id="workout-interactive-reps-section" style="display: none; flex-direction: column; align-items: center; margin-bottom: 20px;">
-                        <button id="btn-toggle-reps-mode" class="btn-timer" style="margin-bottom: 15px; font-size: 0.8rem; padding: 8px 16px; border: 1px dashed var(--accent-color);" onclick="toggleRepsMode()">🔢 Activer le mode "Compter chaque rep"</button>
+                        <button id="btn-toggle-reps-mode" class="btn-timer" style="margin-bottom: 15px; font-size: 0.8rem; padding: 8px 16px; border: 1px dashed var(--accent-color);" onclick="toggleRepsMode()">Compter chaque répétition</button>
                         <button id="btn-rep-counter" class="btn-action" style="display: none; width: 250px; height: 100px; border-radius: 20px; font-size: 1.5rem; font-weight: 800; flex-direction: column; line-height: 1.2; box-shadow: 0 10px 30px var(--accent-dark);" onclick="countRep()">
-                            <span style="font-size: 0.9rem; font-weight: normal; opacity: 0.8;">TAPPER POUR COMPTER</span>
+                            <span style="font-size: 0.9rem; font-weight: normal; opacity: 0.8;">Touchez pour compter</span>
                             <span id="rep-counter-display">0 / 10</span>
                         </button>
                     </div>
@@ -362,19 +379,19 @@
                                 <circle class="rest-timer-bg" cx="125" cy="125" r="110"></circle>
                                 <circle id="active-timer-circle" class="rest-timer-progress" cx="125" cy="125" r="110" style="stroke-dasharray: 691; stroke-dashoffset: 0;"></circle>
                             </svg>
-                            <div id="workout-active-timer" style="font-size: 3.5rem; font-weight: bold; color: white; font-variant-numeric: tabular-nums; line-height: 1; text-shadow: 0 0 20px var(--accent-dark);">
+                            <div id="workout-active-timer" style="font-size: 3.5rem; font-weight: bold; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1; text-shadow: 0 0 20px var(--accent-dark);">
                                 60
                             </div>
                         </div>
-                        <div id="workout-active-timer-phase" style="font-size: 1.2rem; font-weight: bold; color: var(--accent-color); text-transform: uppercase;">MAINTENIR</div>
+                        <div id="workout-active-timer-phase" style="font-size: 1.2rem; font-weight: bold; color: var(--accent-color); text-transform: uppercase;">Maintenir</div>
 
                         <div style="display: flex; gap: 10px; margin-top: 15px;">
-                            <button id="btn-start-active-timer" class="btn-action" style="max-width: 200px; font-size: 0.9rem; margin-top: 0;" onclick="startActiveWorkoutTimer()">▶ DÉMARRER LE TIMER</button>
-                            <button id="btn-pause-active-timer" class="btn-timer" style="display: none; width: auto; font-size: 0.9rem; margin-top: 0; padding: 0 20px;" onclick="togglePauseActiveTimer()">⏸ PAUSE</button>
+                            <button id="btn-start-active-timer" class="btn-action" style="max-width: 200px; font-size: 0.9rem; margin-top: 0;" onclick="startActiveWorkoutTimer()">Lancer le minuteur</button>
+                            <button id="btn-pause-active-timer" class="btn-timer" style="display: none; width: auto; font-size: 0.9rem; margin-top: 0; padding: 0 20px;" onclick="togglePauseActiveTimer()">Pause</button>
                         </div>
                     </div>
 
-                    <h3 style="text-align: center; color: white; margin-bottom: 15px; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1px;">Séries complétées</h3>
+                    <h3 style="text-align: center; margin-bottom: 12px; font-size: 1rem;">Séries faites</h3>
                     <div id="workout-sets-container" style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin-bottom: 30px;">
                         <!-- Sets bubbles injected here -->
                     </div>
@@ -384,8 +401,8 @@
             <!-- Rest View -->
             <div id="workout-rest-view" style="display: none; flex-direction: column; align-items: center; justify-content: center; height: 100%; animation: fadeIn 0.5s ease;">
                 <div style="display: flex; align-items: center; justify-content: center; gap: 15px; margin-bottom: 20px;">
-                    <h2 style="color: var(--accent-color); font-size: 2rem; margin: 0; text-transform: uppercase; letter-spacing: 2px;">Repos</h2>
-                    <button id="btn-pause-rest-timer" class="btn-timer" style="margin: 0; padding: 8px 16px; font-size: 0.9rem;" onclick="togglePauseRestTimer()">⏸ PAUSE</button>
+                    <h2 style="color: var(--done); font-size: 2rem; margin: 0;">Repos</h2>
+                    <button id="btn-pause-rest-timer" class="btn-timer" style="margin: 0; padding: 8px 16px; font-size: 0.9rem;" onclick="togglePauseRestTimer()">Pause</button>
                 </div>
 
                 <div class="rest-timer-ring">
@@ -395,14 +412,14 @@
                         <!-- circumference = 2 * pi * 110 ≈ 691. On utilise dasharray: 700 dans le CSS. -->
                         <circle id="rest-timer-circle" class="rest-timer-progress" cx="125" cy="125" r="110" style="stroke-dasharray: 691; stroke-dashoffset: 0;"></circle>
                     </svg>
-                    <div id="workout-rest-timer" style="font-size: 5rem; font-weight: bold; color: white; font-variant-numeric: tabular-nums; line-height: 1; text-shadow: 0 0 20px var(--accent-dark);">
+                    <div id="workout-rest-timer" style="font-size: 5rem; font-weight: bold; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1; text-shadow: 0 0 20px var(--accent-dark);">
                         60
                     </div>
                 </div>
 
                 <div style="color: var(--text-secondary); text-align: center;">
-                    <div style="font-size: 0.9rem; text-transform: uppercase; margin-bottom: 5px;">À SUIVRE :</div>
-                    <div id="workout-next-ex" style="font-size: 1.2rem; color: white; font-weight: bold;">Traction</div>
+                    <div style="font-size: 0.9rem; margin-bottom: 4px;">Ensuite</div>
+                    <div id="workout-next-ex" style="font-size: 1.2rem; color: var(--ink); font-weight: bold;">Traction</div>
                 </div>
             </div>
 
@@ -438,13 +455,13 @@
 
             <!-- End Screen View -->
             <div id="workout-end-view" style="display: none; flex-direction: column; align-items: center; justify-content: flex-start; height: 100%; text-align: center; overflow-y: auto; padding-top: 20px;">
-                <div style="font-size: 3.5rem; margin-bottom: 10px;">🏆</div>
-                <h2 style="color: var(--accent-color); font-size: 2rem; margin-bottom: 15px;">SÉANCE TERMINÉE</h2>
+                <div class="end-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div>
+                <h2 style="font-size: 1.8rem; margin-bottom: 16px;">Séance terminée</h2>
 
                 <div id="workout-end-summary" style="width: 100%; max-width: 420px;"></div>
 
-                <div style="width: 100%; max-width: 420px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 16px; padding: 16px; margin-bottom: 20px; text-align: left;">
-                    <div style="color: white; font-weight: 700; margin-bottom: 12px;">Comment ça s'est passé ?</div>
+                <div style="width: 100%; max-width: 420px; background: var(--inset); border: 1px solid var(--border-color); border-radius: 16px; padding: 16px; margin-bottom: 20px; text-align: left;">
+                    <div style="color: var(--ink); font-weight: 700; margin-bottom: 12px;">Comment ça s'est passé ?</div>
 
                     <label for="feedback-effort" style="display: flex; justify-content: space-between; color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 4px;">
                         <span>Effort ressenti</span><span id="feedback-effort-value" style="color: var(--accent-color); font-weight: 700;">5</span>
@@ -457,32 +474,32 @@
                     <input type="range" id="feedback-douleur" min="0" max="10" value="0" oninput="updateFeedbackLabels()" style="width: 100%; margin-bottom: 14px; accent-color: var(--accent-color);">
 
                     <label for="feedback-note" style="display: block; color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 4px;">Note (facultatif)</label>
-                    <textarea id="feedback-note" rows="2" placeholder="Ex : genou droit sensible en fin de série" style="width: 100%; border-radius: 12px; padding: 10px; background-color: rgba(0,0,0,0.5); color: white; border: 1px solid var(--border-color); font-family: inherit; resize: vertical;"></textarea>
+                    <textarea id="feedback-note" rows="2" placeholder="Ex : genou droit sensible en fin de série" style="width: 100%; border-radius: 12px; padding: 10px; background-color: var(--inset); color: var(--ink); border: 1px solid var(--border-color); font-family: inherit; resize: vertical;"></textarea>
 
-                    <button onclick="saveSessionFeedback()" class="btn-timer" style="width: 100%; justify-content: center; margin-top: 12px; padding: 12px; font-size: 0.9rem;">ENREGISTRER LE RESSENTI</button>
-                    <div id="feedback-saved" style="display: none; color: #3fb950; font-size: 0.85rem; margin-top: 8px; text-align: center;">✓ Ressenti enregistré</div>
+                    <button onclick="saveSessionFeedback()" class="btn-timer" style="width: 100%; justify-content: center; margin-top: 12px; padding: 12px; font-size: 0.9rem;">Enregistrer le ressenti</button>
+                    <div id="feedback-saved" style="display: none; color: var(--done); font-size: 0.85rem; margin-top: 8px; text-align: center;">✓ Ressenti enregistré</div>
                 </div>
 
-                <button onclick="finishWorkout()" class="btn-action" style="max-width: 420px; width: 100%; margin-bottom: 30px;">RETOUR À L'ACCUEIL</button>
+                <button onclick="finishWorkout()" class="btn-action" style="max-width: 420px; width: 100%; margin-bottom: 30px;">Retour à l'accueil</button>
             </div>
         </div>
 
         <!-- Footer / Controls -->
-        <div id="workout-controls" style="padding: 20px; background-color: #050505; border-top: 1px solid var(--border-color);">
-            <button id="btn-next-step" onclick="nextWorkoutStep()" class="btn-action" style="margin-top: 0; padding: 20px; font-size: 1.2rem;">SÉRIE SUIVANTE</button>
-            <button id="btn-smart-surcharge" onclick="applySmartSurcharge()" class="btn-action" style="width: 100%; margin-top: 15px; background: linear-gradient(135deg, #FF6FD8, #9958FF); font-size: 1rem; padding: 15px; display: none;">✨ SURCHARGE INTELLIGENTE (+1)</button>
+        <div id="workout-controls" style="padding: 20px; background-color: var(--paper); border-top: 1px solid var(--border-color);">
+            <button id="btn-next-step" onclick="nextWorkoutStep()" class="btn-action" style="margin-top: 0; padding: 20px; font-size: 1.2rem;">Série suivante</button>
+            <button id="btn-smart-surcharge" onclick="applySmartSurcharge()" class="btn-timer" style="width: 100%; margin-top: 15px; font-size: 1rem; padding: 15px; display: none;">Progresser (+1)</button>
             <div style="display: flex; gap: 10px; margin-top: 15px;" id="workout-controls-secondary">
-                <button id="btn-skip-ex" onclick="skipCurrentExercice()" class="btn-timer" style="flex: 1; margin: 0; justify-content: center; padding: 15px; font-size: 1rem; color: #ff5555; border-color: rgba(255, 85, 85, 0.3);">PASSER L'EXO</button>
-                <button id="btn-delay-ex" onclick="delayCurrentExercice()" class="btn-timer" style="flex: 1; margin: 0; justify-content: center; padding: 15px; font-size: 1rem; color: #ffb300; border-color: rgba(255, 179, 0, 0.3);">À PLUS TARD</button>
-                <button id="btn-show-queue" onclick="openWorkoutQueue()" class="btn-timer" style="flex: 1; margin: 0; justify-content: center; padding: 15px; font-size: 1rem;">FILE D'ATTENTE</button>
+                <button id="btn-skip-ex" onclick="skipCurrentExercice()" class="btn-timer" style="flex: 1; margin: 0; justify-content: center; padding: 15px; font-size: 1rem;">Passer</button>
+                <button id="btn-delay-ex" onclick="delayCurrentExercice()" class="btn-timer" style="flex: 1; margin: 0; justify-content: center; padding: 15px; font-size: 1rem;">Plus tard</button>
+                <button id="btn-show-queue" onclick="openWorkoutQueue()" class="btn-timer" style="flex: 1; margin: 0; justify-content: center; padding: 15px; font-size: 1rem;">La suite</button>
             </div>
-            <button id="btn-skip-rest" onclick="skipRest()" class="btn-timer" style="width: 100%; justify-content: center; margin-top: 15px; display: none; padding: 15px; font-size: 1rem;">PASSER LE REPOS</button>
+            <button id="btn-skip-rest" onclick="skipRest()" class="btn-timer" style="width: 100%; justify-content: center; margin-top: 15px; display: none; padding: 15px; font-size: 1rem;">Passer le repos</button>
         </div>
 
         <div id="guided-controls" class="guided-controls" style="display: none;">
             <button type="button" id="guided-btn-menu" class="guided-btn" onclick="guideOpenMenu()" aria-label="Plus d'options">⋯</button>
-            <button type="button" id="guided-btn-main" class="guided-btn guided-btn-main" onclick="guideMainAction()">⏸ Pause</button>
-            <button type="button" id="guided-btn-skip" class="guided-btn" onclick="guideSkip()">⏭ Passer</button>
+            <button type="button" id="guided-btn-main" class="guided-btn guided-btn-main" onclick="guideMainAction()">Pause</button>
+            <button type="button" id="guided-btn-skip" class="guided-btn" onclick="guideSkip()">Passer</button>
         </div>
     </div>
 
@@ -495,21 +512,13 @@
 
             <div id="modal-ex-img-container"></div>
 
-            <div style="background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem;">
-                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1rem;">
-                    <div>
-                        <span style="display: block; font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase;">Séries & Objectif</span>
-                        <span style="font-size: 1.2rem; font-weight: bold; color: white;" id="modal-ex-series"></span>
-                    </div>
-                    <div style="text-align: right;">
-                        <span style="display: block; font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase;">Repos</span>
-                        <span style="font-size: 1.2rem; font-weight: bold; color: white;" id="modal-ex-repos"></span>
-                    </div>
-                </div>
-                <p id="modal-ex-desc" style="font-size: 1.05rem; color: var(--text-primary); line-height: 1.6;"></p>
+            <div class="modal-panel">
+                <div class="rx" id="modal-ex-series" style="margin-bottom: 12px;"></div>
+                <span id="modal-ex-repos" hidden></span>
+                <p id="modal-ex-desc" style="color: var(--ink); line-height: 1.6;"></p>
             </div>
 
-            <a id="modal-ex-video" href="#" target="_blank" class="btn-action" style="background-color: #ff0000; color: white; text-decoration: none;">▶ CHERCHER SUR YOUTUBE</a>
+            <a id="modal-ex-video" href="#" target="_blank" class="btn-action" style="background: transparent; color: var(--ink); border: 1px solid var(--rule-strong);">Voir une vidéo sur YouTube</a>
 
             <div id="modal-ex-extras"></div>
         </div>
@@ -523,17 +532,17 @@
 
             <div style="margin-bottom: 1rem;">
                 <label for="ex-editor-nom" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Nom *</label>
-                <input type="text" id="ex-editor-nom" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" placeholder="Ex : Pont fessier">
+                <input type="text" id="ex-editor-nom" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" placeholder="Ex : Pont fessier">
             </div>
 
             <div style="margin-bottom: 1rem;">
                 <label for="ex-editor-tags" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Tags (séparés par des virgules)</label>
-                <input type="text" id="ex-editor-tags" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" placeholder="Ex : Fessiers, Mobilité">
+                <input type="text" id="ex-editor-tags" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" placeholder="Ex : Fessiers, Mobilité">
             </div>
 
             <div style="margin-bottom: 1rem;">
                 <label for="ex-editor-type" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Type</label>
-                <select id="ex-editor-type" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5); color: white; border: 1px solid var(--border-color);" onchange="updateExEditorUI()">
+                <select id="ex-editor-type" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset); color: var(--ink); border: 1px solid var(--border-color);" onchange="updateExEditorUI()">
                     <option value="reps">Répétitions</option>
                     <option value="secs">Isométrie (secondes)</option>
                     <option value="kegel">Cycles (contraction / relâchement)</option>
@@ -545,60 +554,64 @@
             <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
                 <div style="flex: 1;">
                     <label for="ex-editor-series" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Séries</label>
-                    <input type="number" id="ex-editor-series" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" min="1" step="1" value="3">
+                    <input type="number" id="ex-editor-series" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" min="1" step="1" value="3">
                 </div>
                 <div style="flex: 1;">
                     <label for="ex-editor-valeur" id="lbl-ex-editor-valeur" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Nombre de répétitions</label>
-                    <input type="number" id="ex-editor-valeur" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" min="0" step="1" value="10">
+                    <input type="number" id="ex-editor-valeur" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" min="0" step="1" value="10">
                 </div>
             </div>
 
             <div id="ex-editor-poids-container" style="display: none; margin-bottom: 1rem;">
                 <label for="ex-editor-poids" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Charge (kg)</label>
-                <input type="number" id="ex-editor-poids" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" min="0" step="0.5" value="0">
+                <input type="number" id="ex-editor-poids" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" min="0" step="0.5" value="0">
             </div>
 
             <div id="ex-editor-kegel-container" style="display: none; gap: 10px; margin-bottom: 1rem;">
                 <div style="flex: 1;">
                     <label for="ex-editor-kegel-on" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Contraction (s)</label>
-                    <input type="number" id="ex-editor-kegel-on" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" min="1" step="1" value="5">
+                    <input type="number" id="ex-editor-kegel-on" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" min="1" step="1" value="5">
                 </div>
                 <div style="flex: 1;">
                     <label for="ex-editor-kegel-off" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Relâchement (s)</label>
-                    <input type="number" id="ex-editor-kegel-off" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" min="1" step="1" value="5">
+                    <input type="number" id="ex-editor-kegel-off" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" min="1" step="1" value="5">
                 </div>
             </div>
 
             <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
                 <div style="flex: 1;">
                     <label for="ex-editor-repos" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Repos (s)</label>
-                    <input type="number" id="ex-editor-repos" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" min="0" step="5" value="60">
+                    <input type="number" id="ex-editor-repos" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" min="0" step="5" value="60">
                 </div>
                 <div style="flex: 1;">
-                    <label for="ex-editor-frequence" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Fréquence / sem.</label>
-                    <input type="number" id="ex-editor-frequence" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" min="0" step="1" value="0">
+                    <label for="ex-editor-frequence" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Fois par semaine</label>
+                    <input type="number" id="ex-editor-frequence" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" min="0" step="1" value="0">
+                </div>
+                <div style="flex: 1;">
+                    <label for="ex-editor-par-jour" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Fois par jour</label>
+                    <input type="number" id="ex-editor-par-jour" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" min="0" step="1" value="0">
                 </div>
             </div>
 
             <div style="margin-bottom: 1rem;">
                 <label for="ex-editor-desc" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Consignes</label>
-                <textarea id="ex-editor-desc" rows="3" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5); font-family: inherit; resize: vertical;" placeholder="Position, respiration, points d'attention..."></textarea>
+                <textarea id="ex-editor-desc" rows="3" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset); font-family: inherit; resize: vertical;" placeholder="Position, respiration, points d'attention..."></textarea>
             </div>
 
             <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
                 <div style="flex: 1;">
                     <label for="ex-editor-equipement" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Équipement</label>
-                    <input type="text" id="ex-editor-equipement" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" placeholder="Ex : Élastique">
+                    <input type="text" id="ex-editor-equipement" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" placeholder="Ex : Élastique">
                 </div>
                 <div style="flex: 1;">
                     <label for="ex-editor-video" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Mots-clés vidéo</label>
-                    <input type="text" id="ex-editor-video" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" placeholder="Ex : glute+bridge">
+                    <input type="text" id="ex-editor-video" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" placeholder="Ex : glute+bridge">
                 </div>
             </div>
 
             <div style="margin-bottom: 1rem;">
                 <label for="ex-editor-image" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">URL d'image (facultatif)</label>
-                <input type="text" id="ex-editor-image" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" placeholder="https://...">
+                <input type="text" id="ex-editor-image" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" placeholder="https://...">
             </div>
 
             <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 1.5rem; color: var(--text-secondary); cursor: pointer;">
@@ -606,8 +619,8 @@
                 Exercice unilatéral (à faire de chaque côté)
             </label>
 
-            <button class="btn-action" onclick="saveExerciseEditor()" style="width: 100%; margin-top: 0;">ENREGISTRER</button>
-            <button id="btn-delete-exercise" class="btn-timer" onclick="deleteExerciseFromEditor()" style="display: none; width: 100%; justify-content: center; margin-top: 10px; padding: 12px; color: #ff5555; border-color: rgba(255,85,85,0.3);">🗑 SUPPRIMER CET EXERCICE</button>
+            <button class="btn-action" onclick="saveExerciseEditor()" style="width: 100%; margin-top: 0;">Enregistrer</button>
+            <button id="btn-delete-exercise" class="btn-timer" onclick="deleteExerciseFromEditor()" style="display: none; width: 100%; justify-content: center; margin-top: 10px; padding: 12px; color: var(--danger); border-color: var(--danger-wash);">Supprimer cet exercice</button>
         </div>
     </div>
 
@@ -633,7 +646,7 @@
                 <input type="number" id="quick-set-repos" class="search-bar" style="width: 100%; border-radius: 8px; font-size: 1.1rem; padding: 10px;" min="0" step="5" value="60">
             </div>
 
-            <button class="btn-action" onclick="saveQuickWorkoutSettings()" style="width: 100%;">APPLIQUER</button>
+            <button class="btn-action" onclick="saveQuickWorkoutSettings()" style="width: 100%;">Appliquer</button>
         </div>
     </div>
 
@@ -676,13 +689,13 @@
             <h2 class="modal-title" style="margin-bottom: 0.5rem;">Séance en pause</h2>
             <p style="color: var(--text-secondary); margin-bottom: 1.25rem;">Fermez ce menu pour reprendre.</p>
             <div class="guide-menu-list">
-                <button type="button" onclick="guideMenuAction('edit')">✏️ Modifier cet exercice</button>
-                <button type="button" onclick="guideMenuAction('skip-ex')">⏭ Passer cet exercice</button>
-                <button type="button" onclick="guideMenuAction('later')">↪ Le faire à la fin</button>
-                <button type="button" onclick="guideMenuAction('queue')">📋 Voir la suite</button>
-                <button type="button" id="guide-menu-voice" onclick="guideMenuAction('voice')">🔇 Couper la voix</button>
-                <button type="button" onclick="guideMenuAction('manual')">✋ Passer en mode manuel</button>
-                <button type="button" class="danger" onclick="guideMenuAction('quit')">✕ Arrêter la séance</button>
+                <button type="button" onclick="guideMenuAction('edit')">Modifier cet exercice</button>
+                <button type="button" onclick="guideMenuAction('skip-ex')">Passer cet exercice</button>
+                <button type="button" onclick="guideMenuAction('later')">Le faire à la fin</button>
+                <button type="button" onclick="guideMenuAction('queue')">Voir la suite</button>
+                <button type="button" id="guide-menu-voice" onclick="guideMenuAction('voice')">Couper la voix</button>
+                <button type="button" onclick="guideMenuAction('manual')">Passer en mode manuel</button>
+                <button type="button" class="danger" onclick="guideMenuAction('quit')">Arrêter la séance</button>
             </div>
         </div>
     </div>
@@ -700,7 +713,7 @@
 
             <div style="margin-bottom: 1rem;">
                 <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Type d'objectif</label>
-                <select id="edit-ex-type" class="search-bar" style="width: 100%; border-radius: 12px; font-size: 1.1rem; padding: 12px; background-color: rgba(0,0,0,0.5); color: white; border: 1px solid var(--border-color);" onchange="updateEditExUI()">
+                <select id="edit-ex-type" class="search-bar" style="width: 100%; border-radius: 12px; font-size: 1.1rem; padding: 12px; background-color: var(--inset); color: var(--ink); border: 1px solid var(--border-color);" onchange="updateEditExUI()">
                     <option value="reps">Répétitions (reps)</option>
                     <option value="secs">Temps de maintien (secs)</option>
                     <option value="kegel">Cycles Respiration/Kegel</option>
@@ -711,31 +724,31 @@
 
             <div id="edit-valeur-container" style="margin-bottom: 1rem;">
                 <label id="lbl-edit-ex-valeur" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Valeur (Reps/Secs)</label>
-                <input type="number" id="edit-ex-valeur" class="search-bar" style="width: 100%; border-radius: 12px; font-size: 1.1rem; padding: 12px; background-color: rgba(0,0,0,0.5);" min="1" step="1">
+                <input type="number" id="edit-ex-valeur" class="search-bar" style="width: 100%; border-radius: 12px; font-size: 1.1rem; padding: 12px; background-color: var(--inset);" min="1" step="1">
             </div>
 
             <div id="edit-poids-container" style="display: none; margin-bottom: 1rem;">
                 <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Charge / Poids (kg)</label>
-                <input type="number" id="edit-ex-poids" class="search-bar" style="width: 100%; border-radius: 12px; font-size: 1.1rem; padding: 12px; background-color: rgba(0,0,0,0.5);" min="0" step="0.5">
+                <input type="number" id="edit-ex-poids" class="search-bar" style="width: 100%; border-radius: 12px; font-size: 1.1rem; padding: 12px; background-color: var(--inset);" min="0" step="0.5">
             </div>
 
             <div id="edit-kegel-container" style="display: none; margin-bottom: 1rem; gap: 10px;">
                 <div style="flex: 1;">
                     <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.85rem;">Contraction (s)</label>
-                    <input type="number" id="edit-ex-kegel-on" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" min="1" step="1" value="5">
+                    <input type="number" id="edit-ex-kegel-on" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" min="1" step="1" value="5">
                 </div>
                 <div style="flex: 1;">
                     <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.85rem;">Relâchement (s)</label>
-                    <input type="number" id="edit-ex-kegel-off" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5);" min="1" step="1" value="5">
+                    <input type="number" id="edit-ex-kegel-off" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" min="1" step="1" value="5">
                 </div>
             </div>
 
             <div style="margin-bottom: 2rem;">
                 <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Repos entre séries (secs)</label>
-                <input type="number" id="edit-ex-repos" class="search-bar" style="width: 100%; border-radius: 12px; font-size: 1.1rem; padding: 12px; background-color: rgba(0,0,0,0.5);" min="0" step="5">
+                <input type="number" id="edit-ex-repos" class="search-bar" style="width: 100%; border-radius: 12px; font-size: 1.1rem; padding: 12px; background-color: var(--inset);" min="0" step="5">
             </div>
 
-            <button class="btn-action" onclick="saveEditEx()" style="width: 100%;">SAUVEGARDER</button>
+            <button class="btn-action" onclick="saveEditEx()" style="width: 100%;">Enregistrer</button>
         </div>
     </div>
 
@@ -755,27 +768,26 @@
 
             <!-- Catalogue pas encore téléchargé -->
             <div id="discover-setup" style="display: none; text-align: center; padding: 1rem 0;">
-                <div style="font-size: 3rem; margin-bottom: 1rem;">📚</div>
-                <p style="color: var(--text-secondary); margin-bottom: 1.5rem; line-height: 1.6;">
+                                <p style="color: var(--text-secondary); margin-bottom: 1.5rem; line-height: 1.6;">
                     Pour proposer de nouveaux exercices et retrouver leurs consignes, l'application a besoin du catalogue public <strong>wger</strong>
                     (environ 900 exercices). Il se télécharge une seule fois, puis fonctionne hors connexion.
                 </p>
-                <button class="btn-action" onclick="downloadCatalogueUI(true)" style="max-width: 320px; margin: 0 auto;">⬇️ TÉLÉCHARGER LE CATALOGUE</button>
+                <button class="btn-action" onclick="downloadCatalogueUI(true)" style="max-width: 320px; margin: 0 auto;">Télécharger le catalogue</button>
                 <div id="discover-setup-progress" style="margin-top: 1rem; font-size: 0.9rem; color: var(--text-secondary);"></div>
             </div>
 
             <!-- Navigateur du catalogue -->
             <div id="discover-main" style="display: none; flex-direction: column; min-height: 0; flex: 1;">
                 <div style="display: flex; gap: 8px; margin-bottom: 1rem;">
-                    <button id="discover-tab-suggest" class="btn-timer" onclick="setDiscoverMode('suggest')" style="flex: 1; margin: 0; justify-content: center; padding: 10px; font-size: 0.9rem;">✨ Pour vous</button>
-                    <button id="discover-tab-search" class="btn-timer" onclick="setDiscoverMode('search')" style="flex: 1; margin: 0; justify-content: center; padding: 10px; font-size: 0.9rem;">🔍 Rechercher</button>
+                    <button id="discover-tab-suggest" class="btn-timer" onclick="setDiscoverMode('suggest')" style="flex: 1; margin: 0; justify-content: center; padding: 10px; font-size: 0.9rem;">Pour vous</button>
+                    <button id="discover-tab-search" class="btn-timer" onclick="setDiscoverMode('search')" style="flex: 1; margin: 0; justify-content: center; padding: 10px; font-size: 0.9rem;">Rechercher</button>
                 </div>
 
                 <div id="discover-search-controls" style="display: none; margin-bottom: 1rem;">
-                    <input type="text" id="discover-query" class="search-bar" placeholder="Nom de l'exercice..." oninput="renderDiscoverResults()" style="width: 100%; border-radius: 12px; padding: 12px; background-color: rgba(0,0,0,0.5); margin-bottom: 10px;">
+                    <input type="text" id="discover-query" class="search-bar" placeholder="Nom de l'exercice..." oninput="renderDiscoverResults()" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset); margin-bottom: 10px;">
                     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                        <select id="discover-category" class="search-bar" aria-label="Filtrer par zone" onchange="renderDiscoverResults()" style="flex: 1; min-width: 150px; border-radius: 12px; padding: 10px; background-color: rgba(0,0,0,0.5); color: white; border: 1px solid var(--border-color);"></select>
-                        <select id="discover-equipment" class="search-bar" aria-label="Filtrer par matériel" onchange="renderDiscoverResults()" style="flex: 1; min-width: 150px; border-radius: 12px; padding: 10px; background-color: rgba(0,0,0,0.5); color: white; border: 1px solid var(--border-color);"></select>
+                        <select id="discover-category" class="search-bar" aria-label="Filtrer par zone" onchange="renderDiscoverResults()" style="flex: 1; min-width: 150px; border-radius: 12px; padding: 10px; background-color: var(--inset); color: var(--ink); border: 1px solid var(--border-color);"></select>
+                        <select id="discover-equipment" class="search-bar" aria-label="Filtrer par matériel" onchange="renderDiscoverResults()" style="flex: 1; min-width: 150px; border-radius: 12px; padding: 10px; background-color: var(--inset); color: var(--ink); border: 1px solid var(--border-color);"></select>
                     </div>
                 </div>
 

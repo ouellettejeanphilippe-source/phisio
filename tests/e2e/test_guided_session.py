@@ -37,16 +37,17 @@ def fresh_page(context, errors):
     page.goto(BASE_URL)
     page.evaluate("localStorage.clear()")
     page.evaluate("(d) => localStorage.setItem('fitness_data', JSON.stringify(d))", DATA)
+    page.evaluate("localStorage.setItem('fitness_seed_version', '99')")
     page.evaluate("localStorage.setItem('fitness_voice_pref', '0')")
     page.reload()
     page.evaluate("window.playBeep = () => {}")
-    page.wait_for_selector("#plans-grid .card", state="attached")
+    page.wait_for_selector("#plans-grid .plan-row", state="attached")
     return page
 
 
 def open_and_start(page):
     page.get_by_role("button", name="Programmes", exact=True).click()
-    page.locator("#plans-grid .card", has_text="Routine guidée").click()
+    page.locator("#plans-grid .plan-row", has_text="Routine guidée").click()
     expect(page.locator("#modal-meta")).to_contain_text("min")
     page.locator("#btn-start-workout").click()
     expect(page.locator("#guided-view")).to_be_visible()

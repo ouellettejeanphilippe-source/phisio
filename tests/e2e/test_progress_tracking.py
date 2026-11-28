@@ -36,14 +36,14 @@ def fresh_page(context, console_errors):
     page.evaluate("localStorage.setItem('fitness_guided_pref', '0')")
     page.reload()
     page.evaluate("window.playBeep = () => {}")
-    page.wait_for_selector("#plans-grid .card", state="attached", timeout=30000)
+    page.wait_for_selector("#plans-grid .plan-row", state="attached", timeout=30000)
     return page
 
 
 def create_test_exercise(page):
     """Crée un exercice avec charge, un repos court et deux séries."""
     page.get_by_role("button", name="Exercices", exact=True).click()
-    page.locator("#exercices-section").get_by_role("button", name="+ NOUVEL EXERCICE").click()
+    page.locator("#exercices-section").get_by_role("button", name="Nouvel exercice").click()
     page.fill("#ex-editor-nom", "Exercice E2E")
     page.fill("#ex-editor-tags", "Test")
     page.select_option("#ex-editor-type", "poids")
@@ -60,13 +60,13 @@ def create_test_plan(page):
     """Crée un programme contenant l'exercice de test."""
     page.get_by_role("button", name="Programmes", exact=True).click()
     page.once("dialog", lambda d: d.accept("Programme E2E"))
-    page.locator("#plans-section").get_by_role("button", name="+ NOUVEAU PROGRAMME").click()
+    page.locator("#plans-section").get_by_role("button", name="Nouveau programme").click()
     expect(page.locator("#modal")).to_have_class(re.compile(r"active"))
 
     page.locator("#modal-ex-list").get_by_role("button", name="+ AJOUTER UN EXERCICE").click()
     page.fill("#search-modal-add", "Exercice E2E")
     page.locator("#modal-add-grid .card").first.click()
-    page.locator("#plan-actions").get_by_role("button", name="💾 Enregistrer").click()
+    page.locator("#plan-actions").get_by_role("button", name="Enregistrer", exact=True).click()
 
     ids = page.evaluate("db.plans.find(p => p.nom === 'Programme E2E').exercices_ids")
     assert len(ids) == 1, f"Le programme devrait contenir 1 exercice, il en a {len(ids)}"
@@ -91,8 +91,8 @@ def test_library_and_plan_crud(page):
     # Modification de l'exercice depuis sa fiche
     page.get_by_role("button", name="Exercices", exact=True).click()
     page.fill("#search-input", "Exercice E2E")
-    page.locator("#exercices-grid .card").first.click()
-    page.locator("#modal-ex-extras").get_by_role("button", name="✏️ Modifier").click()
+    page.locator("#exercices-grid .ex-row").first.click()
+    page.locator("#modal-ex-extras").get_by_role("button", name="Modifier", exact=True).click()
     page.fill("#ex-editor-nom", "Exercice E2E renommé")
     page.locator("#modal-ex-editor").get_by_role("button", name="ENREGISTRER").click()
     assert page.evaluate(
@@ -118,7 +118,7 @@ def test_library_and_plan_crud(page):
 def test_performance_logging(page, ex_id):
     print("Testing Performance Logging...")
     page.get_by_role("button", name="Programmes", exact=True).click()
-    page.locator("#plans-grid .card", has_text="Programme E2E").click()
+    page.locator("#plans-grid .plan-row", has_text="Programme E2E").click()
     page.locator("#btn-start-workout").click()
 
     expect(page.locator("#workout-screen")).to_be_visible()
@@ -162,7 +162,7 @@ def test_progressive_overload_carries_over(page, ex_id):
         ex_id,
     )
 
-    page.locator("#plans-grid .card", has_text="Programme E2E").click()
+    page.locator("#plans-grid .plan-row", has_text="Programme E2E").click()
     page.locator("#btn-start-workout").click()
     expect(page.locator("#workout-ex-target").first).to_have_text(re.compile(r"8 reps @ 20 ?kg", re.I))
     expect(page.locator("#workout-last-perf")).to_contain_text("Dernière fois")
@@ -179,7 +179,7 @@ def test_resume_interrupted_workout(page):
     page.evaluate("quitWorkout()")
 
     page.reload()
-    page.wait_for_selector("#plans-grid .card", state="attached", timeout=30000)
+    page.wait_for_selector("#plans-grid .plan-row", state="attached", timeout=30000)
     expect(page.locator("#resume-banner")).to_be_visible()
 
     page.locator("#resume-banner").get_by_role("button", name="REPRENDRE").click()
@@ -254,12 +254,12 @@ def test_sync_preserves_local_content(page):
 def test_stats_and_progression(page):
     print("Testing Stats & Progression...")
     page.get_by_role("button", name="Suivi", exact=True).click()
-    expect(page.locator("#stats-summary")).to_contain_text("séances cette semaine")
+    expect(page.locator("#stats-summary")).to_contain_text("cette semaine")
     expect(page.locator("#stats-history-list")).to_contain_text("Programme E2E")
 
     page.get_by_role("button", name="Exercices", exact=True).click()
     page.fill("#search-input", "Exercice E2E")
-    page.locator("#exercices-grid .card").first.click()
+    page.locator("#exercices-grid .ex-row").first.click()
     expect(page.locator("#modal-ex-extras")).to_contain_text("Dernière fois")
     expect(page.locator("#modal-ex-extras")).to_contain_text("Progression")
     print("Stats & Progression: OK")
