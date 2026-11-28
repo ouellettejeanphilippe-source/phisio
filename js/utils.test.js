@@ -120,3 +120,16 @@ test('hasOwnImage', () => {
     assert.strictEqual(hasOwnImage({ image: '  ' }), false);
     assert.strictEqual(hasOwnImage({}), false);
 });
+
+test('rxParts affiche le déroulé d\'une répétition', () => {
+    const textes = ex => rxParts(ex).map(p => p.text);
+    assert.deepStrictEqual(
+        textes({ type: 'kegel', series: 3, valeur: 10, repos: 60,
+            etapes: [{ nom: 'Expirez, contractez', secs: 5 }, { nom: 'Inspirez, relâchez', secs: 5 }] }),
+        ['3 × 10 rép.', 'expirez, contractez 5 s → inspirez, relâchez 5 s', 'repos 1 min']);
+    const quatre = [1, 2, 3, 4].map(i => ({ nom: `É${i}`, secs: 1.5 }));
+    assert.deepStrictEqual(textes({ type: 'reps', series: 1, valeur: 5, etapes: quatre }),
+        ['5 rép.', '4 étapes, 6 s par rép.']);
+    // Un maintien n'a pas de déroulé
+    assert.deepStrictEqual(textes({ type: 'secs', series: 1, valeur: 30, etapes: quatre }), ['30 s']);
+});

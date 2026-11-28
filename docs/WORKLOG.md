@@ -74,6 +74,10 @@
       prises du jour (●●○).
 - [x] **Réglages simplifiés** : préférences et sauvegarde en premier, Google Sheets, catalogue et
       effacement rangés dans « Avancé ».
+- [x] **Déroulé d'une répétition** : chaque exercice peut se découper en étapes chronométrées
+      (« Expirez, contractez 5 s → Inspirez, relâchez 5 s »), définies dans la fiche ou réglées
+      juste avant la séance (fenêtre « Régler », avec durée estimée et option « garder pour les
+      prochaines fois »). La séance guidée annonce chaque étape avec le numéro de répétition.
 - [x] **Tests E2E** : `tests/e2e/test_workout_engine.py` (moteur de séance),
       `tests/e2e/test_progress_tracking.py` (journal, reprise, sauvegarde, CRUD) et
       `tests/e2e/test_catalogue.py` (catalogue, découverte, import, complètement) et

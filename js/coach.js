@@ -655,6 +655,8 @@ function openExerciseEditor(exId) {
     document.getElementById('ex-editor-frequence').value = ex ? (ex.frequence || 0) : 0;
     document.getElementById('ex-editor-par-jour').value = ex ? (ex.par_jour || 0) : 0;
     document.getElementById('ex-editor-unilateral').checked = ex ? !!ex.unilateral : false;
+    document.getElementById('ex-editor-tempo').value = ex ? guideTempo(ex) : GUIDE_DEFAULT_TEMPO;
+    etapesEditorMount('ex-editor-etapes', ex ? ex.etapes : [], () => updateExEditorUI());
 
     document.getElementById('btn-delete-exercise').style.display = ex ? 'inline-block' : 'none';
 
@@ -666,11 +668,15 @@ function openExerciseEditor(exId) {
 function updateExEditorUI() {
     const type = document.getElementById('ex-editor-type').value;
     const lbl = document.getElementById('lbl-ex-editor-valeur');
-    document.getElementById('ex-editor-kegel-container').style.display = (type === 'kegel') ? 'flex' : 'none';
+    const aEtapes = GUIDE_ETAPE_TYPES.includes(type) && etapesEditorRead('ex-editor-etapes').length > 0;
+    // Avec un déroulé, les étapes remplacent contraction / relâchement et le rythme
+    document.getElementById('ex-editor-kegel-container').style.display = (type === 'kegel' && !aEtapes) ? 'flex' : 'none';
+    document.getElementById('ex-editor-etapes-block').style.display = GUIDE_ETAPE_TYPES.includes(type) ? '' : 'none';
+    document.getElementById('ex-editor-tempo-row').style.display = (type !== 'kegel' && !aEtapes) ? '' : 'none';
     document.getElementById('ex-editor-poids-container').style.display = (type === 'poids') ? 'block' : 'none';
 
     if (type === 'secs') lbl.textContent = 'Temps de maintien (secondes)';
-    else if (type === 'kegel') lbl.textContent = 'Nombre de cycles';
+    else if (type === 'kegel') lbl.textContent = aEtapes ? 'Nombre de répétitions' : 'Nombre de cycles';
     else if (type === 'distance') lbl.textContent = 'Distance (km)';
     else lbl.textContent = 'Nombre de répétitions';
 }
@@ -711,8 +717,11 @@ function saveExerciseEditor() {
         equipement: document.getElementById('ex-editor-equipement').value.trim(),
         frequence: Math.max(0, parseInt(document.getElementById('ex-editor-frequence').value) || 0),
         par_jour: Math.max(0, parseInt(document.getElementById('ex-editor-par-jour').value) || 0),
-        unilateral: document.getElementById('ex-editor-unilateral').checked
+        unilateral: document.getElementById('ex-editor-unilateral').checked,
+        tempo: Math.min(10, Math.max(1.5, parseFloat(document.getElementById('ex-editor-tempo').value) || GUIDE_DEFAULT_TEMPO))
     };
+    const etapes = GUIDE_ETAPE_TYPES.includes(type) ? etapesEditorRead('ex-editor-etapes') : [];
+    if (etapes.length) donnees.etapes = etapes;
 
     const editingId = document.getElementById('modal-ex-editor').dataset.editingId;
 
@@ -723,6 +732,7 @@ function saveExerciseEditor() {
             return;
         }
         db.exercices[index] = Object.assign({}, db.exercices[index], donnees);
+        if (!donnees.etapes) delete db.exercices[index].etapes;
     } else {
         donnees.id = 'custom_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
         db.exercices.push(donnees);

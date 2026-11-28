@@ -94,6 +94,29 @@ quand l'application passe en arrière-plan. La synthèse vocale (`speechSynthesi
 voix française) est un confort : sans elle, des bips et vibrations marquent chaque
 étape.
 
+### Déroulé d'une répétition (`etapes`)
+
+Un exercice de type `reps`, `poids` ou `kegel` peut porter un champ facultatif
+`etapes` : `[{ nom: 'Expirez, contractez', secs: 5 }, { nom: 'Inspirez, relâchez', secs: 5 }]`.
+Chaque répétition suit alors ces étapes, dans l'ordre :
+- `guideEtapes(ex)` nettoie la saisie (nom non vide, durée entre 0,5 et 120 s,
+  arrondie à la demi-seconde, 8 étapes au plus) ;
+- `buildSetSteps` produit une étape `{kind: 'phase', label, secs, phase, phases, rep, total}`
+  par étape et par répétition ; le déroulé remplace `tempo` et, pour un `kegel`,
+  `kegel_on` / `kegel_off` ;
+- la voix dit « 3. Expirez, contractez » au début de chaque répétition, puis
+  l'étape seule ; `etapeTone()` colore l'étape (effort : expirer, contracter,
+  tenir ; calme : inspirer, relâcher) ;
+- `doneInSet` compte une répétition quand sa dernière étape est terminée.
+
+L'éditeur (`etapesEditorMount` / `etapesEditorRead`, dans `js/guide.js`) est
+partagé par la fiche d'exercice et par la fenêtre « Régler » (`#modal-edit-ex`),
+ouverte avant la séance depuis la fiche d'un programme ou pendant la séance. Cette
+fenêtre règle aussi séries, répétitions, rythme, repos et côté, affiche la durée
+estimée, et reporte les réglages dans la fiche si « Garder ces réglages pour les
+prochaines fois » est coché (`applyExSettings`). La ligne de prescription affiche
+le déroulé sur sa propre ligne (`rxParts`, partie `flow`).
+
 ## Écran « Aujourd'hui » (`js/today.js`)
 
 C'est l'onglet par défaut (`switchTab('today')` à la fin de `init()`). Navigation :

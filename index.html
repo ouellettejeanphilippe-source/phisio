@@ -578,6 +578,17 @@
                 </div>
             </div>
 
+            <div id="ex-editor-etapes-block" class="field-block etapes-block">
+                <div class="field-label">Déroulé d'une répétition</div>
+                <p class="field-hint">Facultatif. Découpez une répétition en étapes chronométrées ; la séance guidée les annonce une à une.</p>
+                <div class="etapes-editor" id="ex-editor-etapes"></div>
+                <div class="field-inline" id="ex-editor-tempo-row">
+                    <label for="ex-editor-tempo">Rythme</label>
+                    <input type="number" id="ex-editor-tempo" class="field" min="1.5" max="10" step="0.5" inputmode="decimal" value="3">
+                    <span>s par répétition</span>
+                </div>
+            </div>
+
             <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
                 <div style="flex: 1;">
                     <label for="ex-editor-repos" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Repos (s)</label>
@@ -700,55 +711,80 @@
         </div>
     </div>
 
-    <!-- Modal for Editing Current Exercice On-the-fly -->
+    <!-- Réglage d'un exercice avant ou pendant la séance (et, au choix, pour les fois suivantes) -->
     <div class="modal-overlay" id="modal-edit-ex" onclick="closeEditExModal(event)">
-        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 400px; padding: 2rem;">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 520px;">
             <button class="close-btn" aria-label="Fermer" onclick="closeEditExModal()">&times;</button>
-            <h2 class="modal-title" style="font-size: 1.5rem; margin-bottom: 1.5rem;">Modifier l'exercice</h2>
+            <h2 class="modal-title" id="edit-ex-title">Régler l'exercice</h2>
+            <p class="field-hint" id="edit-ex-sub" style="margin-bottom: 16px;"></p>
 
-            <div style="margin-bottom: 1rem;">
-                <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Séries</label>
-                <input type="number" id="edit-ex-series" class="search-bar" style="width: 100%; border-radius: 8px; font-size: 1.1rem; padding: 10px;" min="1" step="1">
-            </div>
-
-            <div style="margin-bottom: 1rem;">
-                <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Type d'objectif</label>
-                <select id="edit-ex-type" class="search-bar" style="width: 100%; border-radius: 12px; font-size: 1.1rem; padding: 12px; background-color: var(--inset); color: var(--ink); border: 1px solid var(--border-color);" onchange="updateEditExUI()">
-                    <option value="reps">Répétitions (reps)</option>
-                    <option value="secs">Temps de maintien (secs)</option>
-                    <option value="kegel">Cycles Respiration/Kegel</option>
-                    <option value="poids">Poids / Charge</option>
-                    <option value="distance">Distance / Cardio</option>
+            <div class="field-block">
+                <label for="edit-ex-type" class="field-label">Type</label>
+                <select id="edit-ex-type" class="field" onchange="updateEditExUI()">
+                    <option value="reps">Répétitions</option>
+                    <option value="secs">Maintien (secondes)</option>
+                    <option value="kegel">Cycles (contraction / relâchement)</option>
+                    <option value="poids">Répétitions avec charge</option>
+                    <option value="distance">Distance</option>
                 </select>
             </div>
 
-            <div id="edit-valeur-container" style="margin-bottom: 1rem;">
-                <label id="lbl-edit-ex-valeur" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Valeur (Reps/Secs)</label>
-                <input type="number" id="edit-ex-valeur" class="search-bar" style="width: 100%; border-radius: 12px; font-size: 1.1rem; padding: 12px; background-color: var(--inset);" min="1" step="1">
-            </div>
-
-            <div id="edit-poids-container" style="display: none; margin-bottom: 1rem;">
-                <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Charge / Poids (kg)</label>
-                <input type="number" id="edit-ex-poids" class="search-bar" style="width: 100%; border-radius: 12px; font-size: 1.1rem; padding: 12px; background-color: var(--inset);" min="0" step="0.5">
-            </div>
-
-            <div id="edit-kegel-container" style="display: none; margin-bottom: 1rem; gap: 10px;">
-                <div style="flex: 1;">
-                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.85rem;">Contraction (s)</label>
-                    <input type="number" id="edit-ex-kegel-on" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" min="1" step="1" value="5">
+            <div class="field-row">
+                <div class="field-block">
+                    <label for="edit-ex-series" class="field-label">Séries</label>
+                    <input type="number" id="edit-ex-series" class="field" min="1" step="1" inputmode="numeric" oninput="updateEditExSummary()">
                 </div>
-                <div style="flex: 1;">
-                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.85rem;">Relâchement (s)</label>
-                    <input type="number" id="edit-ex-kegel-off" class="search-bar" style="width: 100%; border-radius: 12px; padding: 12px; background-color: var(--inset);" min="1" step="1" value="5">
+                <div class="field-block" id="edit-valeur-container">
+                    <label for="edit-ex-valeur" id="lbl-edit-ex-valeur" class="field-label">Répétitions</label>
+                    <input type="number" id="edit-ex-valeur" class="field" min="1" step="1" inputmode="decimal" oninput="updateEditExSummary()">
                 </div>
             </div>
 
-            <div style="margin-bottom: 2rem;">
-                <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Repos entre séries (secs)</label>
-                <input type="number" id="edit-ex-repos" class="search-bar" style="width: 100%; border-radius: 12px; font-size: 1.1rem; padding: 12px; background-color: var(--inset);" min="0" step="5">
+            <div id="edit-poids-container" class="field-block" style="display: none;">
+                <label for="edit-ex-poids" class="field-label">Charge (kg)</label>
+                <input type="number" id="edit-ex-poids" class="field" min="0" step="0.5" inputmode="decimal">
             </div>
 
-            <button class="btn-action" onclick="saveEditEx()" style="width: 100%;">Enregistrer</button>
+            <div id="edit-kegel-container" class="field-row" style="display: none;">
+                <div class="field-block">
+                    <label for="edit-ex-kegel-on" class="field-label">Contraction (s)</label>
+                    <input type="number" id="edit-ex-kegel-on" class="field" min="1" step="1" value="5" oninput="updateEditExSummary()">
+                </div>
+                <div class="field-block">
+                    <label for="edit-ex-kegel-off" class="field-label">Relâchement (s)</label>
+                    <input type="number" id="edit-ex-kegel-off" class="field" min="1" step="1" value="5" oninput="updateEditExSummary()">
+                </div>
+            </div>
+
+            <div id="edit-etapes-block" class="field-block etapes-block">
+                <div class="field-label">Déroulé d'une répétition</div>
+                <div class="etapes-editor" id="edit-ex-etapes"></div>
+                <div class="field-inline" id="edit-tempo-row">
+                    <label for="edit-ex-tempo">Rythme</label>
+                    <input type="number" id="edit-ex-tempo" class="field" min="1.5" max="10" step="0.5" inputmode="decimal" oninput="updateEditExSummary()">
+                    <span>s par répétition</span>
+                </div>
+            </div>
+
+            <div class="field-row">
+                <div class="field-block">
+                    <label for="edit-ex-repos" class="field-label">Repos entre séries (s)</label>
+                    <input type="number" id="edit-ex-repos" class="field" min="0" step="5" inputmode="numeric" oninput="updateEditExSummary()">
+                </div>
+                <label class="field-check" id="edit-unilateral-row">
+                    <input type="checkbox" id="edit-ex-unilateral" onchange="updateEditExSummary()">
+                    De chaque côté
+                </label>
+            </div>
+
+            <div class="edit-summary" id="edit-ex-summary" aria-live="polite"></div>
+
+            <label class="field-check" id="edit-ex-persist-row" style="margin-bottom: 12px;">
+                <input type="checkbox" id="edit-ex-persist">
+                Garder ces réglages pour les prochaines fois
+            </label>
+
+            <button class="btn-action" onclick="saveEditEx()">Enregistrer</button>
         </div>
     </div>
 
