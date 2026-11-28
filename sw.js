@@ -9,7 +9,7 @@
  * une fois l'application installée sur le téléphone, aucune mise à jour ne
  * pouvait plus lui parvenir.
  */
-const CACHE_NAME = 'fitness-tracker-v5';
+const CACHE_NAME = 'fitness-tracker-v6';
 
 const APP_SHELL = [
   '/',
@@ -29,7 +29,7 @@ const APP_SHELL = [
 const STATIC_ASSETS = [
   '/assets/icon-192.png',
   '/assets/icon-512.png',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap'
+  'https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&family=Fraunces:opsz,wght@9..144,400..600&display=swap'
 ];
 
 self.addEventListener('install', (event) => {

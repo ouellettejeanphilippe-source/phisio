@@ -36,6 +36,7 @@ def fresh_page(context, errors):
     page.goto(BASE_URL)
     page.evaluate("localStorage.clear()")
     page.evaluate("(d) => localStorage.setItem('fitness_data', JSON.stringify(d))", build_data(None))
+    page.evaluate("localStorage.setItem('fitness_seed_version', '99')")
     page.evaluate("localStorage.setItem('fitness_voice_pref', '0')")
     page.reload()
     page.evaluate("window.playBeep = () => {}")
@@ -77,7 +78,7 @@ def test_one_tap_start_and_refresh(page):
     expect(page.locator("#today-hero .today-eyebrow")).to_have_text("✓ Fait aujourd'hui")
     expect(page.locator("#today-start")).to_contain_text("Refaire")
     expect(page.locator("#today-week .week-day.is-current")).to_have_class(re.compile("is-done"))
-    expect(page.locator("#today-streak")).to_have_text("🔥 1")
+    expect(page.locator("#today-streak")).to_have_text("1 jour de suite")
     expect(page.locator("#today-last")).to_contain_text(f"Routine {jour}")
     print("One-tap start: OK")
 
@@ -111,6 +112,56 @@ def test_change_plan_and_shortcuts(page):
     print("Plan picker and shortcuts: OK")
 
 
+def test_seed_update_and_daily_routine(context, errors):
+    """Des données existantes reçoivent la feuille Alta 2026 ; la petite routine compte ses prises."""
+    print("Testing seed update and daily routine...")
+    page = context.new_page()
+    page.set_default_timeout(20000)
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    page.goto(BASE_URL)
+    page.evaluate("localStorage.clear()")
+    ancien = build_data(None)
+    ancien["plans"].append({"id": "p2", "nom": "Mobilité Thoracique (PDF 1)", "exercices_ids": ["e1"]})
+    ancien["plans"].append({"id": "p3", "nom": "Stabilité Épaules (PDF 2)", "description": "x", "exercices_ids": ["e1"]})
+    page.evaluate("(d) => localStorage.setItem('fitness_data', JSON.stringify(d))", ancien)
+    page.evaluate("localStorage.setItem('fitness_voice_pref', '0')")
+    page.reload()
+    expect(page.locator("#today-section")).to_be_visible()
+
+    stocke = page.evaluate("JSON.parse(localStorage.getItem('fitness_data'))")
+    noms = [p["nom"] for p in stocke["plans"]]
+    assert "Alta, février 2026" in noms, noms
+    assert "Thoracique : renforcement et stabilité" in noms, noms
+    assert "Renforcement thoraco-scapulaire" in noms, noms
+    assert "Mobilité douce" in noms, "Les programmes existants restent"
+    ids = {e["id"] for e in stocke["exercices"]}
+    assert {"e1", "k1", "alta26-bascules", "alta26-kegel"} <= ids, ids
+    assert page.evaluate("localStorage.getItem('fitness_seed_version')") == "2"
+
+    # Petite routine : 0 prise, puis 1 après une séance qui en contient un exercice
+    bloc = page.locator("#today-daily-block")
+    expect(bloc).to_be_visible()
+    expect(bloc).to_contain_text("0 sur 3")
+    page.evaluate("""appendSession({ date: new Date().toISOString(), planId: 'routine_quotidienne',
+        nom: 'Petite routine', dureeSec: 120, exercices: [{ exId: 'alta26-bascules', sets: [] }] })""")
+    page.evaluate("renderToday()")
+    expect(bloc).to_contain_text("1 sur 3")
+    expect(bloc.locator(".dose.is-taken")).to_have_count(1)
+
+    # Le bouton lance bien les exercices quotidiens
+    page.locator("#today-daily-start").click()
+    expect(page.locator("#guided-ex-name")).to_have_text("Bascules du bassin assis")
+    page.once("dialog", lambda d: d.accept())
+    page.evaluate("quitWorkout()")
+
+    # Rechargée, la mise à jour ne s'applique pas deux fois
+    page.reload()
+    n = page.evaluate("JSON.parse(localStorage.getItem('fitness_data')).plans.filter(p => p.id === 'p-alta-2026').length")
+    assert n == 1, n
+    page.close()
+    print("Seed update and daily routine: OK")
+
+
 if __name__ == "__main__":
     errors = []
     with sync_playwright() as p:
@@ -123,6 +174,7 @@ if __name__ == "__main__":
             test_home_is_today_with_day_plan(page)
             test_one_tap_start_and_refresh(page)
             test_change_plan_and_shortcuts(page)
+            test_seed_update_and_daily_routine(context, errors)
             reelles = [e for e in errors if not any(b in e for b in CONSOLE_NOISE)]
             if reelles:
                 raise AssertionError("Erreurs console : " + " | ".join(reelles))

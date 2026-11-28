@@ -122,3 +122,32 @@ test('greeting', async () => {
     assert.strictEqual(greeting(new Date(2026, 0, 1, 20)), 'Bonsoir');
     assert.strictEqual(greeting(new Date(2026, 0, 1, 2)), 'Bonne nuit');
 });
+
+test('dailyRoutine retient les exercices « plusieurs fois par jour »', () => {
+    const { dailyRoutine } = require('./today.js');
+    const r = dailyRoutine([
+        { id: 'a', par_jour: 3 },
+        { id: 'b', par_jour: 2 },
+        { id: 'c', frequence: 5 },
+        { id: 'd' }
+    ]);
+    assert.deepStrictEqual(r.exercices.map(e => e.id), ['a', 'b']);
+    assert.strictEqual(r.cible, 3);
+    assert.strictEqual(dailyRoutine([{ id: 'x', frequence: 4 }]).exercices.length, 0);
+});
+
+test('dosesTakenToday compte les séances du jour qui contiennent un exercice quotidien', () => {
+    const { dosesTakenToday } = require('./today.js');
+    const now = new Date(2026, 1, 10, 18, 0);
+    const matin = new Date(2026, 1, 10, 8, 0).toISOString();
+    const midi = new Date(2026, 1, 10, 12, 0).toISOString();
+    const hier = new Date(2026, 1, 9, 12, 0).toISOString();
+    const sessions = [
+        { date: matin, exercices: [{ exId: 'a' }] },
+        { date: midi, exercices: [{ exId: 'z' }] },
+        { date: midi, exercices: [{ exId: 'z' }, { exId: 'b' }] },
+        { date: hier, exercices: [{ exId: 'a' }] }
+    ];
+    assert.strictEqual(dosesTakenToday(sessions, ['a', 'b'], now), 2);
+    assert.strictEqual(dosesTakenToday(sessions, [], now), 0);
+});

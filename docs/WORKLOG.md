@@ -4,11 +4,9 @@
 - Rien en cours.
 
 ## 📋 À faire
-- **Réglages simplifiés** : ranger Google Sheets, catalogue et sauvegarde dans une partie « Avancé ».
 - **Suivi** : refondre l'onglet (encore orienté musculation : tonnage, heatmap) autour de la
   régularité et du ressenti.
 - **Suivi rééducation** : courbes douleur / ressenti et export « pour mon physio ».
-- Affiner l'UI avec la "Bottom Island" et le Glassmorphism.
 - **Multi-profils** : gérer plusieurs personnes (et donc plusieurs journaux) sur un même appareil.
 - **Audio personnalisé** : remplacer les bips de l'AudioContext par des fichiers MP3 choisis par l'utilisateur.
 - **Virtualisation de liste** : au-delà de 500 exercices, n'afficher dans le DOM que les éléments visibles.
@@ -65,6 +63,17 @@
       durée, dernière fois et bouton ▶ pour démarrer directement, bibliothèque compacte.
 - [x] **Correctif** : les fenêtres « File d'attente » et « Modifier » s'ouvraient derrière
       l'écran de séance.
+- [x] **Refonte « carnet de physio »** : nouvelle identité (papier, encre bleu-noir, Fraunces
+      + Lexend, mode sombre automatique), une seule couleur d'accent, plus d'emoji ni de
+      majuscules, plus de pictogrammes génériques. Programmes rangés en « Mes programmes » et
+      « Ma semaine », exercices en liste compacte avec leur ligne de prescription.
+- [x] **Deuxième feuille Alta (5 février 2026)** ajoutée comme programme « Alta, février 2026 »,
+      apportée automatiquement aux données déjà présentes sur l'appareil (`SEED_UPDATES`).
+      Les fiches « (PDF 1/2/3) » reprennent le titre des fiches de la clinique.
+- [x] **Plusieurs fois par jour** : champ `par_jour`, « Petite routine » sur l'accueil avec ses
+      prises du jour (●●○).
+- [x] **Réglages simplifiés** : préférences et sauvegarde en premier, Google Sheets, catalogue et
+      effacement rangés dans « Avancé ».
 - [x] **Tests E2E** : `tests/e2e/test_workout_engine.py` (moteur de séance),
       `tests/e2e/test_progress_tracking.py` (journal, reprise, sauvegarde, CRUD) et
       `tests/e2e/test_catalogue.py` (catalogue, découverte, import, complètement) et

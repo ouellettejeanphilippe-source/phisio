@@ -19,7 +19,8 @@ const STORE_KEYS = {
     prefillPref: 'fitness_prefill_pref',
     snapshot: 'fitness_snapshot',
     activeSession: 'fitness_active_session',
-    catalogue: 'fitness_catalogue'
+    catalogue: 'fitness_catalogue',
+    seedVersion: 'fitness_seed_version'
 };
 
 /** Nombre d'entrées de journal conservées par exercice (les plus anciennes sont élaguées). */
@@ -552,6 +553,65 @@ function storageUsageKo() {
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* Mises à jour du contenu de départ                                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Apporte à une bibliothèque existante les nouveautés du contenu de départ
+ * (un nouveau programme remis par le physio, par exemple), sans jamais rien
+ * écraser :
+ *  - un exercice ou un programme n'est ajouté que si son identifiant est absent ;
+ *  - un renommage ne s'applique que si le nom (ou la description) est encore
+ *    exactement celui d'origine : ce que l'utilisateur a modifié reste intact.
+ *
+ * @param {{exercices: Array, plans: Array}} data
+ * @param {Array<{version: number, exercices?: Array, plans?: Array,
+ *         renames?: Array<{from: {nom: string, description?: string}, to: {nom?: string, description?: string}}>}>} updates
+ * @param {number} fromVersion  dernière version déjà appliquée
+ * @returns {{data: Object, version: number, added: number, renamed: number}}
+ */
+function applySeedUpdates(data, updates, fromVersion) {
+    const result = {
+        exercices: Array.isArray(data && data.exercices) ? data.exercices.slice() : [],
+        plans: Array.isArray(data && data.plans) ? data.plans.slice() : []
+    };
+    let version = Number(fromVersion) || 0;
+    let added = 0;
+    let renamed = 0;
+
+    (updates || [])
+        .filter(u => u && Number(u.version) > version)
+        .sort((a, b) => a.version - b.version)
+        .forEach(u => {
+            ['exercices', 'plans'].forEach(cle => {
+                const ids = new Set(result[cle].map(item => String(item && item.id)));
+                (u[cle] || []).forEach(item => {
+                    if (!item || ids.has(String(item.id))) return;
+                    result[cle].push(JSON.parse(JSON.stringify(item)));
+                    ids.add(String(item.id));
+                    added++;
+                });
+            });
+            (u.renames || []).forEach(r => {
+                result.plans = result.plans.map(plan => {
+                    if (!plan || plan.nom !== r.from.nom) return plan;
+                    const copie = Object.assign({}, plan);
+                    if (r.to.nom) copie.nom = r.to.nom;
+                    if (r.to.description !== undefined &&
+                        (r.from.description === undefined || plan.description === r.from.description)) {
+                        copie.description = r.to.description;
+                    }
+                    renamed++;
+                    return copie;
+                });
+            });
+            version = Number(u.version);
+        });
+
+    return { data: result, version, added, renamed };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         STORE_KEYS,
@@ -571,6 +631,7 @@ if (typeof module !== 'undefined' && module.exports) {
         parseBackup,
         mergeDb,
         mergeLogs,
-        mergeSessions
+        mergeSessions,
+        applySeedUpdates
     };
 }

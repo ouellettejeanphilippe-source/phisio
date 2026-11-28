@@ -21,7 +21,7 @@ Les scripts sont chargés dans cet ordre, chacun s'appuyant sur le précédent :
 
 | Fichier | Rôle |
 | --- | --- |
-| `js/utils.js` | Fonctions pures sans état : visuels SVG de repli (`getExImage`), échappement HTML (`escapeHtml`). |
+| `js/utils.js` | Fonctions pures sans état : visuels SVG de repli (`getExImage`, `hasOwnImage`), échappement HTML (`escapeHtml`), ligne de prescription (`rxParts`, `rxHtml`, `formatShortDuration`). |
 | `js/store.js` | **Couche de données.** Journal de performance, historique de séances, sauvegarde/restauration, séance en cours, calculs (volume, série de jours, formatage). |
 | `js/catalogue.js` | **Catalogue d'exercices.** Téléchargement et compactage de la base wger, recherche locale, suggestions, rapprochement de noms. Fonctions de calcul pures. |
 | `js/app.js` | **Contrôleur.** État global (`db`, `currentWorkout`), navigation, rendu, et machine à états du mode « Séance ». |
@@ -44,6 +44,7 @@ Les scripts sont chargés dans cet ordre, chacun s'appuyant sur le précédent :
 | `fitness_snapshot` | Copie de secours prise avant import, synchronisation ou effacement. |
 | `fitness_catalogue` | Catalogue d'exercices téléchargé (~900 fiches, ~700 Ko). Volontairement **exclu des sauvegardes** : il est re-téléchargeable, contrairement aux données de l'utilisateur. |
 | `sync_url`, `last_sync`, `fitness_sound_pref`, `fitness_prefill_pref` | Réglages. |
+| `fitness_seed_version` | Dernière version du contenu de départ appliquée aux données de l'appareil (voir « Mises à jour du contenu de départ »). |
 | `fitness_guided_pref`, `fitness_voice_pref` | Séance guidée et guidage vocal (`GUIDE_KEYS` dans `js/guide.js`), activés par défaut. |
 
 Toutes les écritures passent par `writeJSON()`, qui intercepte le dépassement de quota : le journal le plus ancien est élagué puis l'écriture est retentée, plutôt que de perdre silencieusement la donnée qui vient d'être produite.
@@ -113,6 +114,53 @@ La semaine (`weekStrip`) va du lundi au dimanche ; chaque jour est `done`, `miss
 semaine en cours. L'écran est redessiné en revenant d'une séance (`quitWorkout`).
 « Kegel express » lance une séance d'une série de chaque exercice de type `kegel`.
 
+### Plusieurs fois par jour
+
+Un exercice peut porter un champ `par_jour` (entier, ex. `3` pour « 3×/jour » sur la
+feuille du physio), en plus de `frequence` (fois par semaine). `dailyRoutine()` réunit
+ces exercices en une « Petite routine » dont la cible est le plus grand `par_jour`.
+`dosesTakenToday()` compte les séances du jour qui contiennent au moins un de ces
+exercices (via `session.exercices[].exId`) : l'accueil affiche les prises en pastilles
+(●●○). `startDailyRoutine()` lance la routine (identifiant de séance
+`routine_quotidienne`). Le champ est modifiable dans l'éditeur d'exercice (« Fois par jour »).
+
+## Mises à jour du contenu de départ
+
+`SEED_UPDATES` (dans `js/app.js`) liste, par numéro de version, ce que le contenu de
+départ apporte de nouveau : exercices, programmes, renommages. Au démarrage,
+`upgradeSeedData()` les applique via `applySeedUpdates()` (`js/store.js`, testé sous
+Node) puis mémorise la version dans `fitness_seed_version`. Règles :
+- un exercice ou un programme n'est **ajouté** que si son identifiant est absent ;
+- un **renommage** ne s'applique que si le programme porte encore exactement le nom
+  d'origine : un nom modifié par l'utilisateur n'est jamais touché ;
+- une version déjà appliquée ne l'est jamais deux fois.
+
+Version 2 : la deuxième feuille d'Alta Physio (5 février 2026), programme
+`p-alta-2026` et exercices `alta26-*` ; les fiches « (PDF 1/2/3) » reprennent le titre
+des fiches de la clinique St-Luc.
+
+## Interface : le « carnet de physio »
+
+L'application prolonge la feuille remise par le physio : papier chaud, encre bleu-noir,
+une ligne de prescription par exercice. Les choix, tous dans `css/style.css` :
+- **Jetons** sur `:root` : papier (`--paper`, `--sheet`, `--sheet-raised`, `--inset`),
+  encre (`--ink` à `--ink-4`), filets (`--rule-soft`, `--rule`, `--rule-strong`) et sens
+  (`--accent` l'encre, `--done` sauge, `--signal` ocre, `--effort` terre cuite,
+  `--danger`). Les anciens noms (`--text-primary`, `--accent-color`…) pointent vers
+  eux pour le HTML encore généré avec des styles en ligne.
+- **Mode sombre** automatique (`prefers-color-scheme`) : la même feuille sous une lampe,
+  jamais de noir pur.
+- **Profondeur** : filets fins uniquement ; seules les fenêtres ont une ombre.
+- **Typographie** : Fraunces pour les titres, Lexend pour le texte (lisible de loin,
+  zéros non barrés, chiffres tabulaires pour les durées).
+- **Signature** : `.rx`, la ligne de prescription (« 2 × 10 rép. · repos 1 min ·
+  3×/jour ») avec un filet d'encre à gauche ; `.num`, les numéros cerclés comme au
+  stylo ; `.dose`, les prises du jour.
+- **Listes** : programmes et exercices sont des lignes `.ledger-row` (`.plan-row`,
+  `.ex-row`) dans un `.ledger`, plus des cartes illustrées. Une image n'est affichée que
+  si l'exercice a la sienne (`hasOwnImage`) : plus de pictogramme générique.
+- Pas d'emoji dans l'interface, pas de libellés en capitales, pas de confettis.
+
 ## Sauvegarde et restauration
 
 `buildBackup()` produit une enveloppe versionnée `{format, version, exportedAt, data, sessions, history, logs, settings}`. `parseBackup()` accepte aussi l'ancien format d'export (`{exercices, plans}`) afin de ne jamais rejeter une sauvegarde existante. `applyBackup()` applique en mode `replace` ou `merge` (`mergeDb`, `mergeLogs`, `mergeSessions` dédoublonnent par identifiant et par date).
@@ -172,7 +220,7 @@ sont un point de départ, pas une prescription.
 
 ## Service Worker
 
-`sw.js` sert le code de l'application (HTML, JS, CSS) en **network-first** avec repli sur le cache, et les ressources immuables (icônes, polices) en cache-first. La version précédente servait tout depuis le cache sans jamais le rafraîchir : une fois installée sur le téléphone, l'application ne pouvait plus recevoir de mise à jour. Le nom de cache (`fitness-tracker-v5`) doit être incrémenté à chaque changement de la liste de ressources.
+`sw.js` sert le code de l'application (HTML, JS, CSS) en **network-first** avec repli sur le cache, et les ressources immuables (icônes, polices) en cache-first. La version précédente servait tout depuis le cache sans jamais le rafraîchir : une fois installée sur le téléphone, l'application ne pouvait plus recevoir de mise à jour. Le nom de cache (`fitness-tracker-v6`) doit être incrémenté à chaque changement de la liste de ressources.
 
 ### V3 Engine Refactor
 - **Pattern Stratégie**: Implémenté via `WorkoutStrategies` dans `js/app.js` pour simplifier le formatage et la gestion des timers actifs.

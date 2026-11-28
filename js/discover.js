@@ -34,14 +34,14 @@ function updateCatalogueStatus() {
     if (catalogue) {
         const date = catalogue.fetchedAt ? new Date(catalogue.fetchedAt).toLocaleDateString('fr-FR') : '';
         const enFrancais = catalogue.exercices.filter(catalogueIsFrench).length;
-        statut.innerHTML = `✅ ${catalogue.exercices.length} exercices disponibles hors connexion ` +
+        statut.innerHTML = `${catalogue.exercices.length} exercices disponibles hors connexion ` +
             `(${enFrancais} en français)<br>Téléchargé le ${escapeHtml(date)}`;
         if (btnSuppr) btnSuppr.style.display = 'inline-block';
-        if (btnDl) btnDl.innerHTML = '🔄 Mettre à jour';
+        if (btnDl) btnDl.innerHTML = 'Mettre à jour';
     } else {
-        statut.innerHTML = '⚠️ Catalogue non téléchargé — la recherche et les suggestions sont indisponibles.';
+        statut.innerHTML = 'Catalogue non téléchargé — la recherche et les suggestions sont indisponibles.';
         if (btnSuppr) btnSuppr.style.display = 'none';
-        if (btnDl) btnDl.innerHTML = '⬇️ Télécharger';
+        if (btnDl) btnDl.innerHTML = 'Télécharger';
     }
 }
 
@@ -73,7 +73,7 @@ async function downloadCatalogueUI(depuisModale) {
         const pct = total ? Math.round((recus / total) * 100) : 0;
         if (barre) barre.style.width = pct + '%';
         if (texte) texte.textContent = `${recus} / ${total} exercices…`;
-        if (texteModale) texteModale.textContent = `⏳ ${recus} / ${total} exercices…`;
+        if (texteModale) texteModale.textContent = `${recus} / ${total} exercices…`;
     };
 
     try {
@@ -139,7 +139,7 @@ function renderEnrichBanner() {
         return false;
     }
 
-    hint.innerHTML = `<div style="background: rgba(153,88,255,0.15); border: 1px solid rgba(153,88,255,0.45); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+    hint.innerHTML = `<div style="background: var(--accent-wash); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
             <span style="flex: 1; min-width: 160px; color: var(--text-primary);">
                 Quelle fiche correspond à <strong>${escapeHtml(ex.nom)}</strong> ?
                 <span style="display: block; opacity: 0.75; font-size: 0.85rem; margin-top: 2px;">Les plus proches d'abord — affinez la recherche si besoin.</span>
@@ -275,7 +275,7 @@ function renderDiscoverResults() {
 /** Une carte de résultat, dépliable pour afficher les consignes complètes. */
 function carteDecouverte(entry) {
     const carte = document.createElement('div');
-    carte.style.cssText = 'background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 16px; padding: 14px;';
+    carte.style.cssText = 'background: var(--inset); border: 1px solid var(--border-color); border-radius: 16px; padding: 14px;';
 
     const nom = catalogueName(entry);
     const description = catalogueDescription(entry);
@@ -290,9 +290,9 @@ function carteDecouverte(entry) {
 
     const badges = []
         .concat(entry.cat ? [`<span class="tag" style="background: var(--accent-dark); color: var(--accent-color);">${escapeHtml(traduireZone(entry.cat))}</span>`] : [])
-        .concat(muscles.map(m => `<span class="tag" style="background: rgba(255,255,255,0.08);">${escapeHtml(m)}</span>`))
-        .concat(materiel.map(m => `<span class="tag" style="background: rgba(88,166,255,0.15); color:#58a6ff;">🏋️ ${escapeHtml(m)}</span>`))
-        .concat(catalogueIsFrench(entry) ? [] : ['<span class="tag" style="background: rgba(255,179,0,0.15); color:#ffb300;">EN</span>'])
+        .concat(muscles.map(m => `<span class="tag" style="background: var(--wash);">${escapeHtml(m)}</span>`))
+        .concat(materiel.map(m => `<span class="tag" >${escapeHtml(m)}</span>`))
+        .concat(catalogueIsFrench(entry) ? [] : ['<span class="tag" style="background: var(--signal-wash); color:var(--signal);">EN</span>'])
         .join(' ');
 
     const vignette = entry.img
@@ -314,7 +314,7 @@ function carteDecouverte(entry) {
         <div style="display: flex; gap: 12px;">
             ${vignette}
             <div style="flex: 1; min-width: 0;">
-                <div style="color: white; font-weight: 700; margin-bottom: 6px;">${escapeHtml(nom)}</div>
+                <div style="color: var(--ink); font-weight: 700; margin-bottom: 6px;">${escapeHtml(nom)}</div>
                 <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px;">${badges}</div>
                 <div style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5;">${extrait}</div>
                 ${blocVariations}

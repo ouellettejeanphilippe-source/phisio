@@ -625,6 +625,97 @@ const DEFAULT_DATA = {
     ]
 };
 
+/**
+ * Nouveautés du contenu de départ, apportées une seule fois aux données déjà
+ * présentes sur l'appareil (voir applySeedUpdates dans js/store.js). Rien de
+ * ce que l'utilisateur a créé ou modifié n'est écrasé.
+ */
+const SEED_UPDATES = [
+    {
+        version: 2,
+        // Deuxième prescription d'Alta Physio, feuille du 5 février 2026.
+        exercices: [
+            {
+                id: 'alta26-bascules',
+                nom: 'Bascules du bassin assis',
+                tags: 'Santé Pelvienne, Mobilité, Alta 2026',
+                importance: '1-Haute',
+                series: 1, valeur: 30, type: 'reps', repos: 0,
+                par_jour: 3,
+                description: "Assis, basculez lentement le bassin vers l'avant puis vers l'arrière. Le mouvement vient du bassin, le haut du corps reste calme. 30 fois, 3 fois par jour.",
+                video: 'seated+pelvic+tilt'
+            },
+            {
+                id: 'alta26-extension',
+                nom: 'Extension neutre du dos, coudes levés',
+                tags: 'Thoracique, Posture, Alta 2026',
+                importance: '1-Haute',
+                series: 1, valeur: 10, type: 'reps', repos: 0,
+                par_jour: 3,
+                description: "Redressez le dos jusqu'en position neutre et soulevez les coudes pendant l'extension. Revenez lentement. 10 fois, 3 fois par jour.",
+                video: 'seated+thoracic+extension+elbows'
+            },
+            {
+                id: 'alta26-huit',
+                nom: "Huit de l'infini, coudes tenus",
+                tags: 'Thoracique, Mobilité, Alta 2026',
+                importance: '1-Haute',
+                series: 1, valeur: 20, type: 'reps', repos: 0,
+                par_jour: 3,
+                description: "Tenez vos coudes de chaque côté et dessinez un huit couché (∞) devant vous. 20 fois, 2 à 3 fois par jour. Progression : augmentez l'amplitude selon votre confort.",
+                video: 'thoracic+figure+eight'
+            },
+            {
+                id: 'alta26-kegel',
+                nom: 'Kegel couché',
+                tags: 'Santé Pelvienne, Respiration, Alta 2026',
+                importance: '1-Haute',
+                series: 3, valeur: 10, type: 'kegel', repos: 60,
+                kegel_on: 5, kegel_off: 5,
+                frequence: 5,
+                description: "Couché, contractez le plancher pelvien à l'expiration et relâchez-le à l'inspiration. 10 fois, 2 à 3 séries, 1 minute de repos entre les séries, 5 fois par semaine.",
+                video: 'lying+kegel+breathing'
+            },
+            {
+                id: 'alta26-equilibre',
+                nom: 'Équilibre assis sur ballon',
+                tags: 'Stabilité, Core, Alta 2026',
+                importance: '2-Moyenne',
+                series: 3, valeur: 45, type: 'secs', repos: 30,
+                frequence: 4,
+                description: "Assis sur le ballon, trouvez votre équilibre et tenez de 30 à 60 secondes. 3 fois, 3 à 5 fois par semaine.",
+                video: 'stability+ball+seated+balance'
+            }
+        ],
+        plans: [
+            {
+                id: 'p-alta-2026',
+                nom: 'Alta, février 2026',
+                description: 'Feuille du 5 février 2026 : bassin, dos, plancher pelvien et équilibre.',
+                goal: 5,
+                exercices_ids: ['alta26-bascules', 'alta26-extension', 'alta26-huit', 'alta26-kegel', 'alta26-equilibre']
+            }
+        ],
+        // Les fiches de la clinique St-Luc, sous leur vrai titre
+        renames: [
+            { from: { nom: 'Mobilité Thoracique (PDF 1)' }, to: { nom: 'Thoracique : renforcement et stabilité' } },
+            { from: { nom: 'Stabilité Épaules (PDF 2)' }, to: { nom: 'Renforcement thoraco-scapulaire' } },
+            { from: { nom: 'Posture & Équilibre (PDF 3)' }, to: { nom: 'Renforcement postural' } }
+        ]
+    }
+];
+
+/** Applique les nouveautés du contenu de départ et mémorise la version atteinte. */
+function upgradeSeedData(data) {
+    const avant = parseInt(localStorage.getItem(STORE_KEYS.seedVersion) || '0', 10) || 0;
+    const r = applySeedUpdates(data, SEED_UPDATES, avant);
+    if (r.version !== avant) {
+        localStorage.setItem(STORE_KEYS.seedVersion, String(r.version));
+    }
+    return r;
+}
+
+
         let activeWorkoutTimerInterval = null;
         let isWorkoutTimerPaused = false;
         let isRestTimerPaused = false;
@@ -658,10 +749,10 @@ const DEFAULT_DATA = {
                     activeTimerSection.style.display = 'flex';
                     isWorkoutTimerPaused = false;
                     btnPauseTimer.style.display = 'none';
-                    btnPauseTimer.innerHTML = '⏸ PAUSE';
+                    btnPauseTimer.innerHTML = 'Pause';
                     btnPauseTimer.classList.remove('active-timer');
                     document.getElementById('workout-active-timer').textContent = ex.valeur;
-                    phaseEl.textContent = "MAINTENIR";
+                    phaseEl.textContent = "Maintenir";
                     btnStartTimer.style.display = 'block';
                     document.getElementById('active-timer-circle').style.transition = 'none';
                     document.getElementById('active-timer-circle').style.strokeDashoffset = '0';
@@ -671,7 +762,7 @@ const DEFAULT_DATA = {
                 startTimer: (ex, timerEl, phaseEl, circleEl, btnPause, circumference, onFinish) => {
                     let timeRemaining = parseInt(ex.valeur);
                     circleEl.style.transition = 'stroke-dashoffset 1s linear';
-                    phaseEl.textContent = "MAINTENIR";
+                    phaseEl.textContent = "Maintenir";
                     circleEl.classList.add('active-timer-glow-red');
                     playBeep(400, 0.2);
                     activeWorkoutTimerInterval = setInterval(() => {
@@ -689,7 +780,7 @@ const DEFAULT_DATA = {
                         if (timeRemaining <= 0) {
                             clearInterval(activeWorkoutTimerInterval);
                             playBeep(800, 0.5);
-                            phaseEl.textContent = "TERMINÉ";
+                            phaseEl.textContent = "Terminé";
                             btnPause.style.display = 'none';
                             circleEl.classList.remove('active-timer-glow-red');
                             circleEl.style.transition = 'none';
@@ -707,10 +798,10 @@ const DEFAULT_DATA = {
                     activeTimerSection.style.display = 'flex';
                     isWorkoutTimerPaused = false;
                     btnPauseTimer.style.display = 'none';
-                    btnPauseTimer.innerHTML = '⏸ PAUSE';
+                    btnPauseTimer.innerHTML = 'Pause';
                     btnPauseTimer.classList.remove('active-timer');
                     document.getElementById('workout-active-timer').textContent = ex.valeur;
-                    phaseEl.textContent = "PRÊT (CYCLES)";
+                    phaseEl.textContent = "Prêt";
                     btnStartTimer.style.display = 'block';
                     document.getElementById('active-timer-circle').style.transition = 'none';
                     document.getElementById('active-timer-circle').style.strokeDashoffset = '0';
@@ -726,7 +817,7 @@ const DEFAULT_DATA = {
                     let phaseTimeLeft = tOn;
 
                     timerEl.textContent = currentCycle;
-                    phaseEl.textContent = `CONTRACTER (1/${totalCycles})`;
+                    phaseEl.textContent = `Contracter (1/${totalCycles})`;
                     circleEl.classList.remove('active-timer-glow-green');
                     circleEl.classList.add('active-timer-glow-red');
                     playBeep(600, 0.3);
@@ -741,7 +832,7 @@ const DEFAULT_DATA = {
                                 if (currentCycle > totalCycles) {
                                     clearInterval(activeWorkoutTimerInterval);
                                     playBeep(800, 0.5);
-                                    phaseEl.textContent = "TERMINÉ";
+                                    phaseEl.textContent = "Terminé";
                                     btnPause.style.display = 'none';
                                     circleEl.classList.remove('active-timer-glow-green', 'active-timer-glow-red');
                                     circleEl.style.strokeDashoffset = circumference;
@@ -750,13 +841,13 @@ const DEFAULT_DATA = {
                                 }
                                 phaseTimeLeft = tOn;
                                 timerEl.textContent = currentCycle;
-                                phaseEl.textContent = `CONTRACTER (${currentCycle}/${totalCycles})`;
+                                phaseEl.textContent = `Contracter (${currentCycle}/${totalCycles})`;
                                 circleEl.classList.remove('active-timer-glow-green');
                                 circleEl.classList.add('active-timer-glow-red');
                                 playBeep(600, 0.3);
                             } else {
                                 phaseTimeLeft = tOff;
-                                phaseEl.textContent = "REPOS";
+                                phaseEl.textContent = "Relâcher";
                                 circleEl.classList.remove('active-timer-glow-red');
                                 circleEl.classList.add('active-timer-glow-green');
                                 playBeep(400, 0.1);
@@ -814,7 +905,7 @@ const DEFAULT_DATA = {
             if (soundEnabled) {
                 slider.style.backgroundColor = 'var(--accent-color)';
                 slider.style.borderColor = 'var(--accent-color)';
-                knob.style.backgroundColor = '#000';
+                knob.style.backgroundColor = 'var(--on-accent)';
                 knob.style.transform = 'translateX(20px)';
             } else {
                 slider.style.backgroundColor = 'var(--surface-hover)';
@@ -847,6 +938,11 @@ const DEFAULT_DATA = {
             if (savedData) {
                 try {
                     db = JSON.parse(savedData);
+                    const maj = upgradeSeedData(db);
+                    if (maj.added || maj.renamed) {
+                        db = maj.data;
+                        writeJSON(STORE_KEYS.data, db);
+                    }
                     // Pre-parse tags into arrays for performance
                     db.exercices.forEach(ex => {
                         ex.tagsArray = (ex.tags || '').split(',').map(t => t.trim()).filter(t => t !== '');
@@ -860,7 +956,7 @@ const DEFAULT_DATA = {
             } else {
                 // Initial state - load default data
                 try {
-                    db = DEFAULT_DATA;
+                    db = upgradeSeedData(structuredClone(DEFAULT_DATA)).data;
                     // Pre-parse tags into arrays for performance
                     db.exercices.forEach(ex => {
                         ex.tagsArray = (ex.tags || '').split(',').map(t => t.trim()).filter(t => t !== '');
@@ -884,9 +980,9 @@ const DEFAULT_DATA = {
             const lastSync = localStorage.getItem('last_sync');
             if (lastSync) {
                 const date = new Date(parseInt(lastSync));
-                statusDiv.innerHTML = `✅ Données disponibles hors-ligne<br>Dernière synchronisation : ${date.toLocaleString('fr-FR')}`;
+                statusDiv.innerHTML = `Données disponibles hors connexion<br>Dernière synchronisation : ${date.toLocaleString('fr-FR')}`;
             } else {
-                statusDiv.innerHTML = `⚠️ Aucune donnée n'est actuellement sauvegardée sur cet appareil.`;
+                statusDiv.innerHTML = `Aucune donnée n'est actuellement sauvegardée sur cet appareil.`;
             }
         }
 
@@ -916,7 +1012,7 @@ const DEFAULT_DATA = {
             }
             // L'accueil a son propre en-tête
             const mainHeader = document.getElementById('main-header');
-            if (mainHeader) mainHeader.style.display = tab === 'today' ? 'none' : '';
+            if (mainHeader) mainHeader.style.display = (tab === 'today' || tab === 'settings') ? 'none' : '';
             window.scrollTo(0, 0);
             document.getElementById('search-input').value = '';
             document.getElementById('clear-search-btn').classList.remove('visible');
@@ -1072,7 +1168,7 @@ const DEFAULT_DATA = {
                 const checkBg = isSelected ? 'var(--accent-color)' : 'transparent';
                 const checkTxt = isSelected ? '✓' : '';
 
-                let titleTags = ex.equipement ? ` <span class="tag" style="background:rgba(255,255,255,0.1); font-size:0.6rem;">🏋️ ${ex.equipement}</span>` : '';
+                let titleTags = ex.equipement ? ` <span class="tag" style="background:var(--wash); font-size:0.6rem;">${escapeHtml(ex.equipement)}</span>` : '';
                 card.innerHTML = `
                     <div class="check-circle" style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--accent-color); background-color: ${checkBg}; display: flex; align-items: center; justify-content: center; color: black; font-weight: bold; flex-shrink: 0;">${checkTxt}</div>
                     <img src="${imgUrl}" alt="${ex.nom}" style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px; flex-shrink: 0;" loading="lazy">
@@ -1231,7 +1327,7 @@ const DEFAULT_DATA = {
                     <div class="check-circle" style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--accent-color); background-color: ${checkBg}; display: flex; align-items: center; justify-content: center; color: black; font-weight: bold; flex-shrink: 0;">${checkTxt}</div>
                     <img src="${imgUrl}" alt="${ex.nom}" style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px; flex-shrink: 0;" loading="lazy">
                     <div style="flex-grow: 1; overflow: hidden;">
-                        <div class="card-title" style="margin-bottom: 2px; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${ex.nom} <span class="tag" style="background:rgba(88, 166, 255, 0.2); color:#58a6ff; font-size:0.6rem;">🌐 WEB</span></div>
+                        <div class="card-title" style="margin-bottom: 2px; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${ex.nom} <span class="tag" style="background:var(--accent-wash); color:var(--accent); font-size:0.6rem;">🌐 WEB</span></div>
                         <div style="color: var(--text-secondary); font-size: 0.8rem;">${ex.series}x${ex.valeur} | ${ex.repos}s</div>
                     </div>
                 `;
@@ -1240,23 +1336,32 @@ const DEFAULT_DATA = {
         }
 
         // Render Plans (Programmes)
+        const PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg>';
+        const CHEVRON = '<svg class="ledger-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
+
+        function emptyStateHTML(titre, texte) {
+            return `
+                <div class="empty-state">
+                    <h3>${titre}</h3>
+                    <p>${texte}</p>
+                    <button onclick="switchTab('settings')" class="btn-action">Ouvrir les réglages</button>
+                </div>`;
+        }
+
+        /**
+         * Programmes, rangés comme dans un carnet : d'abord les programmes
+         * prescrits, puis la semaine type (lundi → dimanche).
+         */
         function renderPlans(plansToRender) {
             const grid = document.getElementById('plans-grid');
             grid.innerHTML = '';
 
             if (plansToRender.length === 0) {
-                grid.innerHTML = `
-                    <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 2rem; background: var(--surface-color); border-radius: var(--card-radius); border: 1px dashed var(--border-color);">
-                        <div style="font-size: 3rem; margin-bottom: 1rem;">📭</div>
-                        <h3 style="color: white; margin-bottom: 1rem; font-size: 1.5rem;">Aucun programme trouvé</h3>
-                        <p style="color: var(--text-secondary); margin-bottom: 2rem;">Vous n'avez pas encore synchronisé vos données ou la recherche n'a donné aucun résultat.</p>
-                        <button onclick="switchTab('settings')" class="btn-action" style="max-width: 250px;">ALLER AUX PARAMÈTRES</button>
-                    </div>
-                `;
+                grid.innerHTML = emptyStateHTML('Aucun programme',
+                    "Créez un programme, ou importez les vôtres depuis Google Sheets dans les réglages.");
                 return;
             }
 
-            // Retrieve completion history
             let history = {};
             try {
                 history = JSON.parse(localStorage.getItem('fitness_history') || '{}');
@@ -1266,109 +1371,125 @@ const DEFAULT_DATA = {
 
             const exercisesMap = new Map(db.exercices.map(ex => [String(ex.id), ex]));
             const derniers = typeof lastDoneByPlan === 'function' ? lastDoneByPlan(readSessions()) : {};
+            const jourDe = (plan) => {
+                if (typeof planForWeekday !== 'function') return -1;
+                for (let j = 0; j < 7; j++) if (planForWeekday([plan], j)) return j;
+                return -1;
+            };
+            const aujourdHui = new Date().getDay();
 
+            const prescrits = [];
+            const semaine = [];
             plansToRender.forEach(plan => {
+                const j = jourDe(plan);
+                if (j < 0) prescrits.push(plan);
+                else semaine.push({ plan, j });
+            });
+            // Lundi d'abord
+            semaine.sort((x, y) => ((x.j + 6) % 7) - ((y.j + 6) % 7));
+
+            const ligne = (plan, estAujourdhui) => {
                 const exos = (plan.exercices_ids || []).map(id => exercisesMap.get(String(id))).filter(Boolean);
                 const completedCount = history[plan.id] || 0;
                 const duree = typeof estimateWorkoutDuration === 'function' ? formatEstimate(estimateWorkoutDuration(exos)) : '';
                 const derniere = derniers[String(plan.id)];
-                const quand = derniere ? `fait ${relativeDay(derniere.toISOString())}` : 'jamais fait';
+                const quand = derniere ? `fait ${relativeDay(derniere.toISOString())}` : 'pas encore fait';
+                const meta = [duree, `${exos.length} exercice${exos.length > 1 ? 's' : ''}`,
+                    quand + (completedCount > 1 ? ` (${completedCount} fois)` : '')].filter(Boolean);
 
-                const card = document.createElement('div');
-                card.className = 'card plan-card';
-                card.tabIndex = 0;
-                card.onclick = () => openPlanDetails(plan);
-                card.onkeydown = (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
+                const row = document.createElement('div');
+                row.className = 'ledger-row plan-row';
+                row.tabIndex = 0;
+                row.setAttribute('aria-label', `Voir le programme ${plan.nom}`);
+                row.onclick = () => openPlanDetails(plan);
+                row.onkeydown = (e) => {
+                    if (e.target === row && (e.key === 'Enter' || e.key === ' ')) {
                         e.preventDefault();
                         openPlanDetails(plan);
                     }
                 };
-                card.innerHTML = `
-                    <div class="plan-card-body">
-                        <div class="card-title">${escapeHtml(plan.nom)}</div>
-                        ${plan.description ? `<div class="card-desc">${escapeHtml(plan.description)}</div>` : ''}
-                        <div class="plan-card-meta">
-                            ${duree ? `<span>⏱ ${duree}</span>` : ''}
-                            <span>${exos.length} exercice${exos.length > 1 ? 's' : ''}</span>
-                            <span>${quand}${completedCount > 1 ? ` · ${completedCount}×` : ''}</span>
-                        </div>
-                    </div>
-                `;
+                row.innerHTML = `
+                    <div class="ledger-body">
+                        <div class="ledger-name">${escapeHtml(plan.nom)}${estAujourdhui ? ' <span class="tag" style="color: var(--accent); background: var(--accent-wash);">aujourd\'hui</span>' : ''}</div>
+                        ${plan.description ? `<div class="ledger-meta">${escapeHtml(plan.description)}</div>` : ''}
+                        <div class="ledger-meta">${meta.map(escapeHtml).join('<span class="sep">·</span>')}</div>
+                    </div>`;
                 const play = document.createElement('button');
                 play.type = 'button';
                 play.className = 'plan-play';
                 play.setAttribute('aria-label', `Commencer ${plan.nom}`);
-                play.textContent = '▶';
+                play.innerHTML = PLAY_ICON;
                 play.onclick = (e) => {
                     e.stopPropagation();
                     startWorkout(plan);
                 };
-                card.appendChild(play);
-                grid.appendChild(card);
-            });
+                row.appendChild(play);
+                return row;
+            };
+
+            const groupe = (titre, sousTitre, lignes) => {
+                if (!lignes.length) return;
+                const h = document.createElement('h2');
+                h.className = 'ledger-title';
+                h.innerHTML = `<span>${titre}</span><small>${sousTitre}</small>`;
+                const box = document.createElement('div');
+                box.className = 'ledger';
+                lignes.forEach(l => box.appendChild(l));
+                grid.appendChild(h);
+                grid.appendChild(box);
+            };
+
+            groupe('Mes programmes', '', prescrits.map(p => ligne(p, false)));
+            groupe('Ma semaine', 'un programme par jour', semaine.map(({ plan, j }) => ligne(plan, j === aujourdHui)));
         }
 
-        // Render Exercices
+        /** Bibliothèque : une ligne par exercice, avec sa prescription. */
         function renderExercices(exercicesToRender) {
             const grid = document.getElementById('exercices-grid');
             grid.innerHTML = '';
 
+            const compteur = document.getElementById('exercices-count');
+            if (compteur) {
+                const total = db.exercices.length;
+                compteur.textContent = exercicesToRender.length === total
+                    ? `${total} exercice${total > 1 ? 's' : ''} dans votre carnet`
+                    : `${exercicesToRender.length} sur ${total}`;
+            }
+
             if (exercicesToRender.length === 0) {
-                grid.innerHTML = `
-                    <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 2rem; background: var(--surface-color); border-radius: var(--card-radius); border: 1px dashed var(--border-color);">
-                        <div style="font-size: 3rem; margin-bottom: 1rem;">🏋️</div>
-                        <h3 style="color: white; margin-bottom: 1rem; font-size: 1.5rem;">Aucun exercice trouvé</h3>
-                        <p style="color: var(--text-secondary); margin-bottom: 2rem;">Vous n'avez pas encore synchronisé vos données ou la recherche n'a donné aucun résultat.</p>
-                        <button onclick="switchTab('settings')" class="btn-action" style="max-width: 250px;">ALLER AUX PARAMÈTRES</button>
-                    </div>
-                `;
+                grid.innerHTML = emptyStateHTML('Aucun exercice trouvé',
+                    'Essayez un autre mot, ou ajoutez un exercice.');
                 return;
             }
 
+            const box = document.createElement('div');
+            box.className = 'ledger';
             exercicesToRender.forEach(ex => {
                 const tags = ex.tagsArray || (ex.tags || '').split(',').map(t => t.trim()).filter(t => t !== '');
-                let tagsHTML = tags.map(t => `<span class="tag">${t}</span>`).join('');
-                if (ex.equipement) {
-                    tagsHTML += `<span class="tag">🏋️ ${ex.equipement}</span>`;
-                }
-                let importanceTag = '';
-                if (ex.importance) {
-                    let color = ex.importance.includes('Haute') ? '#ff3333' : (ex.importance.includes('Moyenne') ? '#ffb300' : '#58a6ff');
-                    let bg = ex.importance.includes('Haute') ? 'rgba(255,51,51,0.15)' : (ex.importance.includes('Moyenne') ? 'rgba(255,179,0,0.15)' : 'rgba(88,166,255,0.15)');
-                    importanceTag = `<span class="tag" style="color:${color}; background:${bg}; border: 1px solid ${color};">${ex.importance}</span>`;
-                }
+                const meta = tags.slice();
+                if (ex.equipement) meta.push(ex.equipement);
 
-                let freqTag = ex.frequence ? `<span class="tag" style="background: rgba(255, 255, 255, 0.1); color: var(--text-primary);"><svg style="width:12px; height:12px; margin-right:4px; vertical-align:middle;" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>${ex.frequence}x / sem</span>` : '';
-
-                const imgUrl = getExImage(ex);
-
-                const card = document.createElement('div');
-                card.className = 'card';
-                card.tabIndex = 0;
-                card.onclick = () => openExerciceDetails(ex); // Changed to be clickable
-                card.onkeydown = (e) => {
+                const row = document.createElement('div');
+                row.className = 'ledger-row ex-row';
+                row.tabIndex = 0;
+                row.setAttribute('role', 'button');
+                row.onclick = () => openExerciceDetails(ex);
+                row.onkeydown = (e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         openExerciceDetails(ex);
                     }
                 };
-                card.innerHTML = `
-                    <div class="card-image-container">
-                        <img src="${imgUrl}" alt="${ex.nom}" class="card-image" loading="lazy">
+                row.innerHTML = `
+                    <div class="ledger-body">
+                        <div class="ledger-name">${escapeHtml(ex.nom)}</div>
+                        <div class="rx">${rxHtml(ex)}</div>
+                        ${meta.length ? `<div class="ledger-meta">${meta.map(escapeHtml).join('<span class="sep">·</span>')}</div>` : ''}
                     </div>
-                    <div class="card-content">
-                        <div class="card-title">${ex.nom}</div>
-                        <div class="card-meta" style="gap: 5px;">${importanceTag} ${freqTag} ${tagsHTML}</div>
-                        <div class="card-desc" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis;">${ex.description}</div>
-                        <div class="card-footer">
-                            <span>${ex.series} x ${ex.valeur} ${ex.type}${ex.unilateral ? ' par côté' : ''}</span>
-                            <span>⏱ ${ex.repos}s</span>
-                        </div>
-                    </div>
-                `;
-                grid.appendChild(card);
+                    ${CHEVRON}`;
+                box.appendChild(row);
             });
+            grid.appendChild(box);
         }
 
         // Settings / Sync Logic
@@ -1391,7 +1512,7 @@ const DEFAULT_DATA = {
 
             const syncBtn = document.getElementById('btn-sync');
             const originalBtnText = syncBtn.innerHTML;
-            syncBtn.innerHTML = '⏳ Chargement...';
+            syncBtn.innerHTML = 'Chargement…';
             syncBtn.disabled = true;
             syncBtn.style.opacity = '0.7';
 
@@ -1467,7 +1588,7 @@ const DEFAULT_DATA = {
                 coachRefreshLibrary();
                 updateStatusUI();
                 updateStorageInfo();
-                showSuccess("✅ Synchronisation réussie ! Les données sont sauvegardées hors-ligne.");
+                showSuccess("Synchronisation terminée. Les données sont disponibles hors connexion.");
 
             } catch (err) {
                 console.error(err);
@@ -1569,7 +1690,7 @@ const DEFAULT_DATA = {
 
             document.getElementById('modal-title').textContent = plan.nom;
             const duree = typeof estimateWorkoutDuration === 'function' ? formatEstimate(estimateWorkoutDuration(currentViewedPlanExercises)) : '';
-            document.getElementById('modal-meta').innerHTML = `<span class="tag">${plan.goal}x / semaine</span>` + (duree ? ` <span class="tag">⏱ ${duree}</span>` : '');
+            document.getElementById('modal-meta').innerHTML = `<span class="tag">${plan.goal}×/sem.</span>` + (duree ? ` <span class="tag">${duree}</span>` : '');
             document.getElementById('modal-desc').textContent = plan.description;
 
             // Setup "Démarrer" button
@@ -1709,39 +1830,26 @@ const DEFAULT_DATA = {
             const list = document.getElementById('modal-ex-list');
             list.innerHTML = '';
 
+            const btn = (label, action, contenu, extra = '') =>
+                `<button type="button" class="plan-ex-btn${extra}" onclick="${action}" aria-label="${label}" title="${label}">${contenu}</button>`;
+
             currentViewedPlanExercises.forEach((ex, index) => {
-                const imgUrl = getExImage(ex);
                 const li = document.createElement('li');
-                li.className = 'ex-item';
-                li.style.display = 'flex';
-                li.style.gap = '15px';
-                li.style.position = 'relative';
+                li.className = 'ex-item plan-ex';
 
-                const strategy = WorkoutStrategies[ex.type] || WorkoutStrategies['reps'];
-                let targetText = strategy.getTargetText(ex);
-                // Fallback for custom logic (e.g. reps with weight)
-                if ((ex.type === 'reps' || !ex.type) && ex.poids && ex.poids > 0) {
-                    targetText = targetText.replace(" reps", ` reps @ ${ex.poids}kg`);
-                }
-
-                let eqTag = ex.equipement ? `<span class="tag" style="background: rgba(255, 255, 255, 0.1); cursor: default;">🏋️ ${ex.equipement}</span>` : '';
-
-                let upBtn = index > 0 ? `<button onclick="moveTempExercice(${index}, -1)" style="position: absolute; top: 10px; right: 30px; background: rgba(255,255,255,0.1); color: white; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: bold; cursor: pointer;">↑</button>` : '';
-                let downBtn = index < currentViewedPlanExercises.length - 1 ? `<button onclick="moveTempExercice(${index}, 1)" style="position: absolute; top: 40px; right: 30px; background: rgba(255,255,255,0.1); color: white; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: bold; cursor: pointer;">↓</button>` : '';
+                const monter = index > 0 ? btn('Monter', `moveTempExercice(${index}, -1)`, '↑') : '';
+                const descendre = index < currentViewedPlanExercises.length - 1 ? btn('Descendre', `moveTempExercice(${index}, 1)`, '↓') : '';
 
                 li.innerHTML = `
-                    <button onclick="removeTempExercice(${index})" style="position: absolute; top: -10px; right: -10px; background: #ff3333; color: white; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 2;">✕</button>
-                    ${upBtn}
-                    ${downBtn}
-                    <img src="${imgUrl}" alt="${ex.nom}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px; flex-shrink: 0;" loading="lazy">
-                    <div style="flex-grow: 1;">
-                        <h4>${index + 1}. ${ex.nom}</h4>
-                        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-                            <span class="tag" style="background: rgba(255, 255, 255, 0.1); cursor: pointer;" onclick="openEditTempEx(${index})">⚙️ ${targetText}</span>
-                            <span class="tag" style="background: rgba(255, 255, 255, 0.1); cursor: pointer;" onclick="openEditTempEx(${index})">⏱ ${ex.repos}s</span>
-                            ${eqTag}
-                        </div>
-                        <p style="font-size: 0.95rem; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${ex.description}</p>
+                    <span class="num">${index + 1}</span>
+                    <div class="plan-ex-body">
+                        <h4>${escapeHtml(ex.nom)}</h4>
+                        <button type="button" class="rx plan-ex-rx" onclick="openEditTempEx(${index})" title="Ajuster pour cette séance">${rxHtml(ex)}</button>
+                        ${ex.description ? `<p class="plan-ex-desc">${escapeHtml(ex.description)}</p>` : ''}
+                    </div>
+                    <div class="plan-ex-tools">
+                        ${monter}${descendre}
+                        ${btn('Retirer de la séance', `removeTempExercice(${index})`, '×', ' is-remove')}
                     </div>
                 `;
                 list.appendChild(li);
@@ -1750,7 +1858,7 @@ const DEFAULT_DATA = {
             // Add "+ Ajouter un exercice" button at the end
             const addBtnLi = document.createElement('li');
             addBtnLi.style.listStyle = 'none';
-            addBtnLi.innerHTML = `<button class="btn-action" style="background: transparent; border: 2px dashed var(--border-color); color: var(--accent-color); width: 100%; box-shadow: none;" onclick="openAddExModal()">+ AJOUTER UN EXERCICE</button>`;
+            addBtnLi.innerHTML = `<button class="btn-timer" style="width: 100%; border-style: dashed;" onclick="openAddExModal()">+ Ajouter un exercice</button>`;
             list.appendChild(addBtnLi);
         }
 
@@ -1762,18 +1870,19 @@ const DEFAULT_DATA = {
             const tags = ex.tagsArray || (ex.tags || '').split(',').map(t => t.trim()).filter(t => t !== '');
             let tagsHTML = tags.map(t => `<span class="tag">${t}</span>`).join('');
             if (ex.equipement) {
-                tagsHTML += `<span class="tag">🏋️ ${ex.equipement}</span>`;
+                tagsHTML += `<span class="tag">${escapeHtml(ex.equipement)}</span>`;
             }
             document.getElementById('modal-ex-meta').innerHTML = tagsHTML;
 
-            const imgUrl = getExImage(ex);
             const imgContainer = document.getElementById('modal-ex-img-container');
             if (imgContainer) {
-                imgContainer.innerHTML = `<img src="${imgUrl}" alt="${ex.nom}" style="width: 100%; height: 250px; object-fit: cover; border-radius: 12px; margin-bottom: 1.5rem;" loading="lazy">`;
+                imgContainer.innerHTML = hasOwnImage(ex)
+                    ? `<img src="${escapeHtml(ex.image)}" alt="${escapeHtml(ex.nom)}" style="width: 100%; max-height: 260px; object-fit: contain; background: var(--inset); border-radius: 12px; margin-bottom: 16px;" loading="lazy">`
+                    : '';
             }
 
-            document.getElementById('modal-ex-series').textContent = `${ex.series} × ${ex.valeur} ${ex.type}${ex.unilateral ? ' par côté' : ''}`;
-            document.getElementById('modal-ex-repos').textContent = `${ex.repos}s`;
+            document.getElementById('modal-ex-series').innerHTML = rxHtml(ex);
+            document.getElementById('modal-ex-repos').textContent = formatShortDuration(ex.repos);
             document.getElementById('modal-ex-desc').textContent = ex.description;
 
             const videoBtn = document.getElementById('modal-ex-video');
@@ -1834,6 +1943,7 @@ const DEFAULT_DATA = {
             // Initialiser l'état
             currentWorkout = {
                 planId: plan.id,
+                planNom: plan.nom,
                 exercices: exos,
                 currentExIndex: 0,
                 currentSet: 0, // 0 means haven't done set 1 yet
@@ -1903,7 +2013,7 @@ const DEFAULT_DATA = {
                 document.getElementById('btn-skip-rest').style.display = 'none';
                 checkAndShowSmartSurcharge(ex);
 
-                document.getElementById('btn-next-step').textContent = 'VALIDER LA SÉRIE';
+                document.getElementById('btn-next-step').textContent = 'Valider la série';
 
                 // Remplir les infos de l'exercice
                 document.getElementById('workout-ex-title').textContent = ex.nom;
@@ -1917,11 +2027,11 @@ const DEFAULT_DATA = {
                 }
                 document.getElementById('workout-ex-target').textContent = targetText;
 
-                let eqTagHtml = ex.equipement ? `<span class="tag" style="font-size: 1.1rem; padding: 8px 16px; background: rgba(255, 255, 255, 0.1); color: var(--text-primary);">🏋️ ${ex.equipement}</span>` : '';
+                let eqTagHtml = ex.equipement ? `<span class="tag" style="font-size: 1.1rem; padding: 8px 16px; background: var(--wash); color: var(--text-primary);">${escapeHtml(ex.equipement)}</span>` : '';
                 document.getElementById('workout-ex-meta').innerHTML = `
                     <span class="tag" id="workout-ex-target" style="font-size: 1.1rem; padding: 8px 16px; background: var(--accent-dark); color: var(--accent-color);">${targetText}</span>
                     ${eqTagHtml}
-                    <button class="btn-timer" onclick="openEditCurrentEx()" style="margin: 0; padding: 8px 16px; font-size: 0.9rem;">✏️ Modifier</button>
+                    <button class="btn-timer" onclick="openEditCurrentEx()" style="margin: 0; padding: 8px 16px; font-size: 0.9rem;">Modifier</button>
                 `;
 
                 coachRenderLastPerf(ex);
@@ -1929,10 +2039,11 @@ const DEFAULT_DATA = {
 
                 document.getElementById('workout-ex-desc').textContent = ex.description;
 
-                const imgUrl = getExImage(ex);
                 const imgContainer = document.getElementById('workout-ex-img-container');
                 if (imgContainer) {
-                    imgContainer.innerHTML = `<img src="${imgUrl}" alt="${ex.nom}" style="max-width: 100%; max-height: 200px; object-fit: contain; border-radius: 12px;" loading="lazy">`;
+                    imgContainer.innerHTML = hasOwnImage(ex)
+                        ? `<img src="${escapeHtml(ex.image)}" alt="${escapeHtml(ex.nom)}" style="max-width: 100%; max-height: 200px; object-fit: contain; border-radius: 12px;" loading="lazy">`
+                        : '';
                 }
 
                 // Gestion des compteurs manuels
@@ -1944,7 +2055,7 @@ const DEFAULT_DATA = {
                 // Réinitialiser le mode à chaque changement d'étape (ou d'exercice)
                 isInteractiveRepsModeActive = false;
                 currentInteractiveRepsCount = 0;
-                btnToggleRepsMode.innerHTML = '🔢 Activer le mode "Compter chaque rep"';
+                btnToggleRepsMode.innerHTML = 'Compter chaque répétition';
                 btnToggleRepsMode.classList.remove('active-timer');
                 btnRepCounter.style.display = 'none';
                 btnNextStep.style.display = 'flex'; // Toujours s'assurer que le bouton valider la série est visible par défaut
@@ -1988,9 +2099,9 @@ const DEFAULT_DATA = {
 
                     if (isCompleted) {
                         bubble.style.backgroundColor = 'var(--accent-color)';
-                        bubble.style.color = '#000';
+                        bubble.style.color = 'var(--on-accent)';
                         bubble.innerHTML = '✓';
-                        bubble.style.boxShadow = '0 0 10px var(--accent-dark)';
+                        bubble.style.boxShadow = 'none';
                     } else if (i === currentWorkout.currentSet) {
                         bubble.style.backgroundColor = 'transparent';
                         bubble.style.border = '2px solid var(--accent-color)';
@@ -2071,7 +2182,7 @@ const DEFAULT_DATA = {
             const ex = currentWorkout.exercices[currentWorkout.currentExIndex];
 
             if (isInteractiveRepsModeActive) {
-                btnToggle.innerHTML = '❌ Désactiver le mode "Compter"';
+                btnToggle.innerHTML = 'Arrêter de compter';
                 btnToggle.classList.add('active-timer');
 
                 // Show counter button, hide regular next button
@@ -2081,7 +2192,7 @@ const DEFAULT_DATA = {
                 currentInteractiveRepsCount = 0;
                 document.getElementById('rep-counter-display').textContent = `0 / ${ex.valeur}`;
             } else {
-                btnToggle.innerHTML = '🔢 Activer le mode "Compter chaque rep"';
+                btnToggle.innerHTML = 'Compter chaque répétition';
                 btnToggle.classList.remove('active-timer');
 
                 // Hide counter button, show regular next button
@@ -2126,13 +2237,13 @@ const DEFAULT_DATA = {
             const circleEl = document.getElementById('active-timer-circle');
 
             if (isWorkoutTimerPaused) {
-                btnPause.innerHTML = '▶ REPRENDRE';
+                btnPause.innerHTML = 'Reprendre';
                 btnPause.classList.add('active-timer');
                 phaseEl.dataset.originalText = phaseEl.textContent;
-                phaseEl.textContent = "EN PAUSE";
+                phaseEl.textContent = "En pause";
                 circleEl.style.transition = 'none'; // Stop circle animation
             } else {
-                btnPause.innerHTML = '⏸ PAUSE';
+                btnPause.innerHTML = 'Pause';
                 btnPause.classList.remove('active-timer');
                 if (phaseEl.dataset.originalText) {
                     phaseEl.textContent = phaseEl.dataset.originalText;
@@ -2170,7 +2281,7 @@ const DEFAULT_DATA = {
 
             isRestTimerPaused = false;
             if (btnPause) {
-                btnPause.innerHTML = '⏸ PAUSE';
+                btnPause.innerHTML = 'Pause';
                 btnPause.classList.remove('active-timer');
             }
 
@@ -2225,11 +2336,11 @@ const DEFAULT_DATA = {
             const circleEl = document.getElementById('rest-timer-circle');
 
             if (isRestTimerPaused) {
-                btnPause.innerHTML = '▶ REPRENDRE';
+                btnPause.innerHTML = 'Reprendre';
                 btnPause.classList.add('active-timer');
                 circleEl.style.transition = 'none';
             } else {
-                btnPause.innerHTML = '⏸ PAUSE';
+                btnPause.innerHTML = 'Pause';
                 btnPause.classList.remove('active-timer');
                 circleEl.style.transition = 'stroke-dashoffset 1s linear';
             }
@@ -2375,8 +2486,8 @@ const DEFAULT_DATA = {
                     // Upcoming
                     const imgUrl = getExImage(ex);
 
-                    let upBtn = index > currentWorkout.currentExIndex + 1 ? `<button onclick="moveWorkoutQueueItem(${index}, -1)" style="background: rgba(255,255,255,0.1); color: white; border: none; border-radius: 8px; width: 36px; height: 36px; font-weight: bold; cursor: pointer;">↑</button>` : `<div style="width: 36px; height: 36px;"></div>`;
-                    let downBtn = index < currentWorkout.exercices.length - 1 ? `<button onclick="moveWorkoutQueueItem(${index}, 1)" style="background: rgba(255,255,255,0.1); color: white; border: none; border-radius: 8px; width: 36px; height: 36px; font-weight: bold; cursor: pointer;">↓</button>` : `<div style="width: 36px; height: 36px;"></div>`;
+                    let upBtn = index > currentWorkout.currentExIndex + 1 ? `<button onclick="moveWorkoutQueueItem(${index}, -1)" style="background: var(--wash); color: var(--ink); border: none; border-radius: 8px; width: 36px; height: 36px; font-weight: bold; cursor: pointer;">↑</button>` : `<div style="width: 36px; height: 36px;"></div>`;
+                    let downBtn = index < currentWorkout.exercices.length - 1 ? `<button onclick="moveWorkoutQueueItem(${index}, 1)" style="background: var(--wash); color: var(--ink); border: none; border-radius: 8px; width: 36px; height: 36px; font-weight: bold; cursor: pointer;">↓</button>` : `<div style="width: 36px; height: 36px;"></div>`;
 
                     li.innerHTML = `
                         <div style="display: flex; flex-direction: column; gap: 5px;">
@@ -2386,7 +2497,7 @@ const DEFAULT_DATA = {
                         <img src="${imgUrl}" alt="${ex.nom}" style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px; flex-shrink: 0;" loading="lazy">
                         <div style="flex-grow: 1;">
                             <h4>${index + 1}. ${ex.nom}</h4>
-                            <div style="font-size: 0.8rem; color: var(--text-secondary);">${ex.series} x ${ex.valeur} ${ex.type} | ⏱ ${ex.repos}s</div>
+                            <div style="font-size: 0.8rem; color: var(--text-secondary);">${ex.series} x ${ex.valeur} ${ex.type} · repos ${ex.repos} s</div>
                         </div>
                     `;
                 }
@@ -2400,7 +2511,7 @@ const DEFAULT_DATA = {
             document.getElementById('workout-ex-view').style.display = 'none';
             document.getElementById('workout-rest-view').style.display = 'none';
             document.getElementById('workout-end-view').style.display = 'flex';
-            fireConfetti();
+            // Pas de confettis : la fin d'une séance de rééducation se salue sobrement.
 
             document.getElementById('workout-controls').style.display = 'none';
 
@@ -2485,10 +2596,9 @@ const DEFAULT_DATA = {
                 bar.style.transition = 'height 1s cubic-bezier(0.2, 0.8, 0.2, 1)';
 
                 if (count === 0) {
-                    bar.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
+                    bar.style.backgroundColor = 'var(--wash)';
                 } else {
                     bar.style.background = 'var(--accent-gradient)';
-                    bar.style.boxShadow = '0 0 10px rgba(153, 88, 255, 0.4)';
                 }
 
                 // Trigger animation after append
@@ -2499,7 +2609,7 @@ const DEFAULT_DATA = {
                 const label = document.createElement('div');
                 label.textContent = dayName;
                 label.style.fontSize = '0.75rem';
-                label.style.color = count > 0 ? 'white' : 'var(--text-secondary)';
+                label.style.color = count > 0 ? 'var(--ink)' : 'var(--text-secondary)';
                 label.style.fontWeight = count > 0 ? 'bold' : 'normal';
 
                 col.appendChild(bar);
@@ -2536,7 +2646,7 @@ const DEFAULT_DATA = {
             });
 
             if (Object.keys(muscleCounts).length === 0) {
-                heatmapContainer.innerHTML = '<div style="color: var(--text-secondary); text-align: center; width: 100%;">Pas de données musculaires récentes.</div>';
+                heatmapContainer.innerHTML = '<div style="color: var(--text-secondary); text-align: center; width: 100%;">Rien cette semaine pour le moment.</div>';
             } else {
                 const maxMuscleCount = Math.max(...Object.values(muscleCounts), 1);
 
@@ -2545,12 +2655,12 @@ const DEFAULT_DATA = {
                     box.className = 'tag';
                     // Calcul d'une opacité basée sur la fréquence
                     const intensity = Math.max(0.2, count / maxMuscleCount);
-                    box.style.background = `rgba(153, 88, 255, ${intensity})`; // Accent color avec opacité dynamique
-                    box.style.color = 'white';
-                    box.style.border = '1px solid rgba(255,255,255,0.2)';
+                    box.style.background = `color-mix(in srgb, var(--accent) ${Math.round(intensity * 35)}%, transparent)`; // l'encre, plus ou moins appuyée
+                    box.style.color = 'var(--ink)';
+                    box.style.border = '1px solid var(--rule)';
                     box.style.margin = '2px';
                     box.title = `${muscle}: ${count} exercice(s) dans les 7 derniers jours`;
-                    box.textContent = muscle.toUpperCase();
+                    box.textContent = muscle.charAt(0).toUpperCase() + muscle.slice(1);
                     heatmapContainer.appendChild(box);
                 });
             }
@@ -2568,7 +2678,7 @@ const DEFAULT_DATA = {
                 const formatter = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
                 const item = document.createElement('div');
-                item.style.backgroundColor = 'rgba(0,0,0,0.2)';
+                item.style.backgroundColor = 'var(--inset)';
                 item.style.border = '1px solid var(--border-color)';
                 item.style.padding = '15px';
                 item.style.borderRadius = '16px';
@@ -2581,13 +2691,13 @@ const DEFAULT_DATA = {
                     ? `<div style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 6px; font-style: italic;">« ${escapeHtml(s.note)} »</div>`
                     : '';
                 const badge = s.termine === false
-                    ? '<div style="background: rgba(255,179,0,0.15); color: #ffb300; padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; white-space: nowrap;">Partielle</div>'
+                    ? '<div style="background: var(--signal-wash); color: var(--signal); padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; white-space: nowrap;">Partielle</div>'
                     : '<div style="background: var(--accent-dark); color: var(--accent-color); padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; white-space: nowrap;">✓ Terminé</div>';
 
                 item.style.alignItems = 'flex-start';
                 item.innerHTML = `
                     <div style="flex: 1; min-width: 0;">
-                        <div style="color: white; font-weight: 600;">${escapeHtml(s.nom)}</div>
+                        <div style="color: var(--ink); font-weight: 600;">${escapeHtml(s.nom)}</div>
                         <div style="color: var(--text-secondary); font-size: 0.85rem; text-transform: capitalize;">${formatter.format(date)}</div>
                         ${details ? `<div style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 4px;">${escapeHtml(details)}</div>` : ''}
                         ${note}
@@ -3020,7 +3130,7 @@ const DEFAULT_DATA = {
             if (['reps', 'secs', 'poids'].includes(ex.type || 'reps')) {
                 btnSurcharge.style.display = 'block';
 
-                let surchargeText = "✨ SURCHARGE: ";
+                let surchargeText = "Progresser : ";
                 if (ex.type === 'poids' || ex.poids > 0) {
                     surchargeText += "+1 kg";
                 } else if (ex.type === 'secs') {
@@ -3040,86 +3150,17 @@ const DEFAULT_DATA = {
 
             if (ex.type === 'poids' || ex.poids > 0) {
                 ex.poids = (parseFloat(ex.poids || 0) + 1).toString();
-                showSuccess("Poids augmenté de 1kg ! 💪");
+                showSuccess("Charge augmentée de 1 kg.");
             } else if (ex.type === 'secs') {
                 ex.valeur = (parseInt(ex.valeur) + 5).toString();
-                showSuccess("Durée augmentée de 5s ! 🔥");
+                showSuccess("Durée augmentée de 5 s.");
             } else {
                 ex.valeur = (parseInt(ex.valeur) + 1).toString();
-                showSuccess("Répétitions augmentées de 1 ! 📈");
+                showSuccess("Une répétition de plus.");
             }
 
             document.getElementById('btn-smart-surcharge').style.display = 'none'; // Hide after use
             renderWorkoutStep();
-        }
-
-        // Confetti Canvas for Gamification
-        function fireConfetti() {
-            const canvas = document.createElement('canvas');
-            canvas.id = 'confetti-canvas';
-            canvas.style.position = 'fixed';
-            canvas.style.top = '0';
-            canvas.style.left = '0';
-            canvas.style.width = '100%';
-            canvas.style.height = '100%';
-            canvas.style.pointerEvents = 'none';
-            canvas.style.zIndex = '9999';
-            document.body.appendChild(canvas);
-
-            const ctx = canvas.getContext('2d');
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-
-            const confettis = [];
-            const colors = ['#6FB2FF', '#9958FF', '#FF6FD8', '#3fb950', '#ffb300'];
-
-            for (let i = 0; i < 150; i++) {
-                confettis.push({
-                    x: Math.random() * canvas.width,
-                    y: Math.random() * canvas.height - canvas.height,
-                    w: Math.random() * 10 + 5,
-                    h: Math.random() * 10 + 5,
-                    c: colors[Math.floor(Math.random() * colors.length)],
-                    dx: Math.random() * 4 - 2,
-                    dy: Math.random() * 5 + 2,
-                    rot: Math.random() * 360,
-                    rotSpeed: Math.random() * 10 - 5
-                });
-            }
-
-            let animationId;
-            function render() {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                let active = false;
-                for (let c of confettis) {
-                    c.y += c.dy;
-                    c.x += c.dx;
-                    c.rot += c.rotSpeed;
-                    if (c.y < canvas.height) active = true;
-
-                    ctx.save();
-                    ctx.translate(c.x + c.w / 2, c.y + c.h / 2);
-                    ctx.rotate(c.rot * Math.PI / 180);
-                    ctx.fillStyle = c.c;
-                    ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
-                    ctx.restore();
-                }
-
-                if (active) {
-                    animationId = requestAnimationFrame(render);
-                } else {
-                    document.body.removeChild(canvas);
-                }
-            }
-            render();
-
-            // Multiple haptic feedback
-            let hapticCount = 0;
-            const hapticInterval = setInterval(() => {
-                triggerHaptic();
-                hapticCount++;
-                if (hapticCount > 5) clearInterval(hapticInterval);
-            }, 150);
         }
 
         // Web API Integration (Wger)

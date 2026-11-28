@@ -531,7 +531,7 @@ function guideOpenMenu() {
     guide.menuWasPaused = guide.paused;
     guideTogglePause(true);
     const voice = guideEl('guide-menu-voice');
-    if (voice) voice.textContent = guideVoiceEnabled() ? '🔇 Couper la voix' : '🔊 Activer la voix';
+    if (voice) voice.textContent = guideVoiceEnabled() ? 'Couper la voix' : 'Activer la voix';
     guideEl('modal-guide-menu').classList.add('active');
 }
 
@@ -730,12 +730,12 @@ function guideRenderPause() {
     if (step && step.secs === null && !guide.paused) {
         btn.textContent = "✓ J'ai terminé";
     } else {
-        btn.textContent = guide.paused ? '▶ Reprendre' : '⏸ Pause';
+        btn.textContent = guide.paused ? 'Reprendre' : 'Pause';
     }
     const skip = guideEl('guided-btn-skip');
     if (skip) {
         const enAttente = guide.phase === 'rest' || (step && (step.kind === 'prepare' || step.kind === 'switch'));
-        skip.textContent = enAttente ? '⏭ Passer' : '⏭ Finir la série';
+        skip.textContent = enAttente ? 'Passer' : 'Finir la série';
     }
 }
 
@@ -760,7 +760,7 @@ function updateGuidePrefsUI() {
         checkbox.checked = on;
         slider.style.backgroundColor = on ? 'var(--accent-color)' : 'var(--surface-hover)';
         slider.style.borderColor = on ? 'var(--accent-color)' : 'var(--border-color)';
-        knob.style.backgroundColor = on ? '#000' : 'var(--text-secondary)';
+        knob.style.backgroundColor = on ? 'var(--on-accent)' : 'var(--text-secondary)';
         knob.style.transform = on ? 'translateX(20px)' : 'translateX(0)';
     });
 }
