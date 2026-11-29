@@ -162,6 +162,64 @@ def test_resume_goes_back_to_guided(page):
     print("Resume in guided mode: OK")
 
 
+def test_define_steps_then_follow_them(context, errors):
+    """On définit le déroulé d'une répétition dans la fiche, puis on le règle avant la séance."""
+    print("Testing repetition steps (fiche, avant séance, séance)...")
+    page = fresh_page(context, errors)
+
+    # 1. Dans la fiche : modèle « Contracter en expirant », puis une demi-seconde de plus
+    page.get_by_role("button", name="Exercices", exact=True).click()
+    page.locator("#exercices-grid .ex-row", has_text="Kegel").click()
+    page.locator("#modal-ex-extras").get_by_role("button", name="Modifier", exact=True).click()
+    editeur = page.locator("#ex-editor-etapes")
+    expect(page.locator("#ex-editor-kegel-container")).to_be_visible()
+    editeur.get_by_role("button", name="Contracter en expirant").click()
+    expect(editeur.locator(".etape-row")).to_have_count(2)
+    # Le déroulé remplace contraction / relâchement
+    expect(page.locator("#ex-editor-kegel-container")).to_be_hidden()
+    editeur.get_by_role("button", name="Étape 1 : une demi-seconde de plus").click()
+    expect(editeur.locator(".etapes-sum")).to_have_text("10,5 s par répétition")
+    page.locator("#modal-ex-editor").get_by_role("button", name="Enregistrer", exact=True).click()
+
+    stocke = page.evaluate("JSON.parse(localStorage.getItem('fitness_data')).exercices.find(e => e.id === 'k1').etapes")
+    assert stocke == [{"nom": "Expirez, contractez", "secs": 5.5}, {"nom": "Inspirez, relâchez", "secs": 5}], stocke
+    expect(page.locator("#exercices-grid .ex-row", has_text="Kegel")).to_contain_text("expirez, contractez 5,5 s")
+
+    # 2. Avant la séance : on raccourcit pour cette fois, sans toucher la fiche
+    page.get_by_role("button", name="Programmes", exact=True).click()
+    page.locator("#plans-grid .plan-row", has_text="Routine guidée").click()
+    page.locator("#modal-ex-list .plan-ex", has_text="Kegel").get_by_role("button", name="Régler").click()
+    reglage = page.locator("#modal-edit-ex")
+    expect(reglage).to_have_class(re.compile("active"))
+    expect(reglage.locator(".etape-row")).to_have_count(2)
+    reglage.get_by_role("button", name="Étape 1 : une demi-seconde de moins").click()
+    reglage.locator("#edit-ex-valeur").fill("1")
+    expect(page.locator("#edit-ex-summary")).to_contain_text("1 série de 10 s")
+    reglage.get_by_role("button", name="Enregistrer", exact=True).click()
+    expect(page.locator("#modal-ex-list .plan-ex", has_text="Kegel")).to_contain_text("expirez, contractez 5 s")
+    fiche = page.evaluate("db.exercices.find(e => e.id === 'k1').etapes[0].secs")
+    assert fiche == 5.5, "Sans « Garder ces réglages », la fiche ne change pas"
+
+    # 3. La séance guidée annonce chaque étape, avec le numéro de répétition
+    page.locator("#btn-start-workout").click()
+    expect(page.locator("#guided-view")).to_be_visible()
+    page.on("dialog", lambda d: d.accept())
+    page.evaluate("skipCurrentExercice()")   # Pont fessier
+    page.evaluate("skipCurrentExercice()")   # Fente statique
+    expect(page.locator("#guided-ex-name")).to_have_text("Kegel")
+    # Accéléré, mais assez lent pour voir chaque étape (5 s -> 1,5 s)
+    page.evaluate("guideTimeScale = 0.3")
+    expect(page.locator("#guided-phase")).to_have_text("Expirez, contractez", timeout=10000)
+    expect(page.locator("#guided-big-unit")).to_have_text("rép. 1 sur 1")
+    expect(page.locator("#guided-view")).to_have_attribute("data-tone", "effort")
+    expect(page.locator("#guided-phase")).to_have_text("Inspirez, relâchez", timeout=10000)
+    expect(page.locator("#guided-view")).to_have_attribute("data-tone", "calm")
+    expect(page.locator("#workout-end-view")).to_be_visible(timeout=15000)
+    page.evaluate("guideTimeScale = 1")
+    page.close()
+    print("Repetition steps: OK")
+
+
 if __name__ == "__main__":
     errors = []
     with sync_playwright() as p:
@@ -174,6 +232,7 @@ if __name__ == "__main__":
             test_runs_whole_session_hands_free(page)
             test_pause_skip_and_tempo(page)
             test_resume_goes_back_to_guided(page)
+            test_define_steps_then_follow_them(context, errors)
             reelles = [e for e in errors if not any(b in e for b in CONSOLE_NOISE)]
             if reelles:
                 raise AssertionError("Erreurs console : " + " | ".join(reelles))

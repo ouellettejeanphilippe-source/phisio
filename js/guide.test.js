@@ -135,3 +135,56 @@ test('doneInSet', async (t) => {
         assert.strictEqual(doneInSet(steps, 10), 10);
     });
 });
+
+const { guideEtapes, guideUsesEtapes, etapesDuration, etapeTone } = require('./guide.js');
+
+test('guideEtapes nettoie le déroulé saisi', () => {
+    assert.deepStrictEqual(guideEtapes({}), []);
+    assert.deepStrictEqual(
+        guideEtapes({ etapes: [{ nom: ' Expirez ', secs: '5' }, { nom: '', secs: 3 }, { nom: 'Vide', secs: 0 }, { nom: 'Tenez', secs: 500 }, { nom: 'Vite', secs: 0.1 }] }),
+        [{ nom: 'Expirez', secs: 5 }, { nom: 'Tenez', secs: 120 }, { nom: 'Vite', secs: 0.5 }]
+    );
+    const neuf = Array.from({ length: 12 }, (_, i) => ({ nom: `É${i}`, secs: 1 }));
+    assert.strictEqual(guideEtapes({ etapes: neuf }).length, 8);
+});
+
+test('guideUsesEtapes : seulement pour les répétitions et les cycles', () => {
+    const etapes = [{ nom: 'Expirez', secs: 4 }];
+    assert.strictEqual(guideUsesEtapes({ type: 'reps', etapes }), true);
+    assert.strictEqual(guideUsesEtapes({ type: 'kegel', etapes }), true);
+    assert.strictEqual(guideUsesEtapes({ type: 'secs', etapes }), false);
+    assert.strictEqual(guideUsesEtapes({ type: 'reps' }), false);
+});
+
+test('buildSetSteps suit le déroulé de chaque répétition', () => {
+    const ex = { type: 'kegel', valeur: 2, kegel_on: 9, kegel_off: 9,
+        etapes: [{ nom: 'Expirez, contractez', secs: 5 }, { nom: 'Inspirez, relâchez', secs: 4 }] };
+    const steps = buildSetSteps(ex);
+    assert.deepStrictEqual(kinds(steps), ['phase', 'phase', 'phase', 'phase']);
+    assert.deepStrictEqual(steps.map(s => s.label), ['Expirez, contractez', 'Inspirez, relâchez', 'Expirez, contractez', 'Inspirez, relâchez']);
+    assert.deepStrictEqual(steps.map(s => s.secs), [5, 4, 5, 4]);
+    assert.deepStrictEqual(steps.map(s => s.rep), [1, 1, 2, 2]);
+    assert.strictEqual(setDuration(ex), 18);
+    assert.strictEqual(describeTarget(Object.assign({ series: 1 }, ex)), '1 série de 2 répétitions');
+});
+
+test('buildSetSteps : déroulé des deux côtés', () => {
+    const steps = buildSetSteps({ type: 'reps', valeur: 1, unilateral: true, etapes: [{ nom: 'Montez', secs: 2 }] });
+    assert.deepStrictEqual(kinds(steps), ['phase', 'switch', 'phase']);
+    assert.deepStrictEqual(steps.map(s => s.side), ['gauche', 'droit', 'droit']);
+});
+
+test('doneInSet compte les répétitions terminées en étapes', () => {
+    const steps = buildSetSteps({ type: 'reps', valeur: 3, etapes: [{ nom: 'A', secs: 1 }, { nom: 'B', secs: 1 }] });
+    assert.strictEqual(doneInSet(steps, 1), 0); // au milieu de la 1re
+    assert.strictEqual(doneInSet(steps, 2), 1);
+    assert.strictEqual(doneInSet(steps, 5), 2);
+});
+
+test('etapesDuration et etapeTone', () => {
+    assert.strictEqual(etapesDuration([{ secs: 2.5 }, { secs: 4 }]), 6.5);
+    assert.strictEqual(etapeTone('Expirez, contractez'), 'effort');
+    assert.strictEqual(etapeTone('Inspirez, relâchez'), 'calm');
+    assert.strictEqual(etapeTone('Tenez'), 'effort');
+    assert.strictEqual(etapeTone('Regardez le plafond'), 'neutral');
+});

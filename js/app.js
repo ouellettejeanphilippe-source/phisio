@@ -1731,30 +1731,7 @@ function upgradeSeedData(data) {
         }
 
         function openEditTempEx(index) {
-            triggerHaptic();
-            const ex = currentViewedPlanExercises[index];
-
-            // Re-use the modal-edit-ex, but store the index we are editing
-            document.getElementById('modal-edit-ex').dataset.editingTempIndex = index;
-            document.getElementById('modal-edit-ex').dataset.mode = "temp";
-
-            document.getElementById('edit-ex-series').value = ex.series;
-
-            let type = 'reps';
-            if (ex.type === 'secs') type = 'secs';
-            if (ex.type === 'kegel') type = 'kegel';
-            if (ex.type === 'poids') type = 'poids';
-            if (ex.type === 'distance') type = 'distance';
-            document.getElementById('edit-ex-type').value = type;
-
-            document.getElementById('edit-ex-valeur').value = ex.valeur;
-            if (document.getElementById('edit-ex-poids')) document.getElementById('edit-ex-poids').value = ex.poids || 0;
-            document.getElementById('edit-ex-kegel-on').value = ex.kegel_on || 5;
-            document.getElementById('edit-ex-kegel-off').value = ex.kegel_off || 5;
-            document.getElementById('edit-ex-repos').value = ex.repos;
-
-            updateEditExUI();
-            document.getElementById('modal-edit-ex').classList.add('active');
+            openEditExModal(currentViewedPlanExercises[index], 'temp', index);
         }
 
         function saveTempPlan() {
@@ -1844,7 +1821,8 @@ function upgradeSeedData(data) {
                     <span class="num">${index + 1}</span>
                     <div class="plan-ex-body">
                         <h4>${escapeHtml(ex.nom)}</h4>
-                        <button type="button" class="rx plan-ex-rx" onclick="openEditTempEx(${index})" title="Ajuster pour cette séance">${rxHtml(ex)}</button>
+                        <button type="button" class="rx plan-ex-rx" onclick="openEditTempEx(${index})" title="Régler pour cette séance">${rxHtml(ex)}</button>
+                        <button type="button" class="btn-quiet plan-ex-adjust" onclick="openEditTempEx(${index})">Régler</button>
                         ${ex.description ? `<p class="plan-ex-desc">${escapeHtml(ex.description)}</p>` : ''}
                     </div>
                     <div class="plan-ex-tools">
@@ -2732,55 +2710,100 @@ function upgradeSeedData(data) {
             if (currentTab === 'today' && typeof renderToday === 'function') renderToday();
         }
 
-        // --- Edit Exercice On-the-fly ---
+        // --- Régler un exercice avant ou pendant la séance ---
         function openEditCurrentEx() {
+            openEditExModal(currentWorkout.exercices[currentWorkout.currentExIndex], 'workout');
+        }
+
+        /**
+         * Ouvre la fenêtre de réglage. `mode` : 'temp' (avant la séance, depuis la
+         * fiche d'un programme) ou 'workout' (pendant la séance). Les réglages valent
+         * pour cette séance ; « Garder ces réglages » les reporte dans la fiche.
+         */
+        function openEditExModal(ex, mode, index) {
+            if (!ex) return;
             triggerHaptic();
-            const ex = currentWorkout.exercices[currentWorkout.currentExIndex];
+            const modal = document.getElementById('modal-edit-ex');
+            modal.dataset.mode = mode;
+            if (mode === 'temp') modal.dataset.editingTempIndex = index;
 
-            document.getElementById('modal-edit-ex').dataset.mode = "workout";
+            document.getElementById('edit-ex-title').textContent = ex.nom || "Régler l'exercice";
+            document.getElementById('edit-ex-sub').textContent = mode === 'temp'
+                ? 'Réglages pour cette séance.'
+                : 'Réglages pour la suite de la séance.';
 
-            document.getElementById('edit-ex-series').value = ex.series;
-
-            let type = 'reps';
-            if (ex.type === 'secs') type = 'secs';
-            if (ex.type === 'kegel') type = 'kegel';
-            if (ex.type === 'poids') type = 'poids';
-            if (ex.type === 'distance') type = 'distance';
-            document.getElementById('edit-ex-type').value = type;
-
+            const types = ['reps', 'secs', 'kegel', 'poids', 'distance'];
+            document.getElementById('edit-ex-type').value = types.includes(ex.type) ? ex.type : 'reps';
+            document.getElementById('edit-ex-series').value = ex.series || 1;
             document.getElementById('edit-ex-valeur').value = ex.valeur;
-            if (document.getElementById('edit-ex-poids')) document.getElementById('edit-ex-poids').value = ex.poids || 0;
+            document.getElementById('edit-ex-poids').value = ex.poids || 0;
             document.getElementById('edit-ex-kegel-on').value = ex.kegel_on || 5;
             document.getElementById('edit-ex-kegel-off').value = ex.kegel_off || 5;
-            document.getElementById('edit-ex-repos').value = ex.repos;
+            document.getElementById('edit-ex-repos').value = ex.repos || 0;
+            document.getElementById('edit-ex-tempo').value = guideTempo(ex);
+            document.getElementById('edit-ex-unilateral').checked = !!ex.unilateral;
 
+            const source = db.exercices.find(e => String(e.id) === String(ex.id));
+            document.getElementById('edit-ex-persist-row').style.display = source ? '' : 'none';
+            document.getElementById('edit-ex-persist').checked = false;
+
+            etapesEditorMount('edit-ex-etapes', ex.etapes, () => { updateEditExUI(); });
             updateEditExUI();
+            modal.classList.add('active');
+        }
 
-            document.getElementById('modal-edit-ex').classList.add('active');
+        /** Lit la fenêtre de réglage : un exercice « brouillon ». */
+        function readEditExForm() {
+            const num = (id, def) => {
+                const v = parseFloat(document.getElementById(id).value);
+                return Number.isFinite(v) ? v : def;
+            };
+            const type = document.getElementById('edit-ex-type').value;
+            return {
+                type,
+                series: Math.max(1, Math.round(num('edit-ex-series', 1))),
+                valeur: Math.max(type === 'distance' ? 0.1 : 1, num('edit-ex-valeur', 1)),
+                repos: Math.max(0, Math.round(num('edit-ex-repos', 0))),
+                poids: Math.max(0, num('edit-ex-poids', 0)),
+                kegel_on: Math.max(1, Math.round(num('edit-ex-kegel-on', 5))),
+                kegel_off: Math.max(1, Math.round(num('edit-ex-kegel-off', 5))),
+                tempo: Math.min(10, Math.max(1.5, num('edit-ex-tempo', 3))),
+                unilateral: document.getElementById('edit-ex-unilateral').checked,
+                etapes: GUIDE_ETAPE_TYPES.includes(type) ? etapesEditorRead('edit-ex-etapes') : []
+            };
         }
 
         function updateEditExUI() {
             const type = document.getElementById('edit-ex-type').value;
-            const lblValeur = document.getElementById('lbl-edit-ex-valeur');
-            const kegelContainer = document.getElementById('edit-kegel-container');
-            const poidsContainer = document.getElementById('edit-poids-container');
+            const aEtapes = GUIDE_ETAPE_TYPES.includes(type) && etapesEditorRead('edit-ex-etapes').length > 0;
+            const libelles = {
+                reps: 'Répétitions', poids: 'Répétitions', secs: 'Maintien (s)',
+                kegel: aEtapes ? 'Répétitions' : 'Cycles', distance: 'Distance (km)'
+            };
+            document.getElementById('lbl-edit-ex-valeur').textContent = libelles[type] || 'Répétitions';
+            document.getElementById('edit-poids-container').style.display = type === 'poids' ? '' : 'none';
+            // Avec un déroulé, les étapes remplacent contraction / relâchement
+            document.getElementById('edit-kegel-container').style.display = (type === 'kegel' && !aEtapes) ? 'flex' : 'none';
+            document.getElementById('edit-etapes-block').style.display = GUIDE_ETAPE_TYPES.includes(type) ? '' : 'none';
+            document.getElementById('edit-tempo-row').style.display = (type !== 'kegel' && !aEtapes) ? '' : 'none';
+            document.getElementById('edit-unilateral-row').style.display = type === 'kegel' ? 'none' : '';
+            updateEditExSummary();
+        }
 
-            kegelContainer.style.display = 'none';
-            if (poidsContainer) poidsContainer.style.display = 'none';
-
-            if (type === 'reps') {
-                lblValeur.textContent = "Nombre de répétitions (reps)";
-            } else if (type === 'secs') {
-                lblValeur.textContent = "Temps de maintien total (secs)";
-            } else if (type === 'kegel') {
-                lblValeur.textContent = "Nombre de cycles (C+R)";
-                kegelContainer.style.display = 'flex';
-            } else if (type === 'poids') {
-                lblValeur.textContent = "Nombre de répétitions (reps)";
-                if (poidsContainer) poidsContainer.style.display = 'block';
-            } else if (type === 'distance') {
-                lblValeur.textContent = "Distance (km)";
+        /** « 3 séries · environ 5 min 40 » : la durée que prendra l'exercice. */
+        function updateEditExSummary() {
+            const box = document.getElementById('edit-ex-summary');
+            if (!box) return;
+            const draft = readEditExForm();
+            if (draft.type === 'distance') {
+                box.textContent = '';
+                return;
             }
+            const serie = setDuration(draft);
+            const total = draft.series * serie + (draft.series - 1) * draft.repos;
+            const morceaux = [`${draft.series} série${draft.series > 1 ? 's' : ''} de ${formatShortDuration(serie)}`];
+            if (draft.series > 1 && draft.repos > 0) morceaux.push(`repos ${formatShortDuration(draft.repos)}`);
+            box.textContent = `${morceaux.join(' · ')} — environ ${formatShortDuration(total)} en tout`;
         }
 
         function closeEditExModal(event) {
@@ -2791,48 +2814,50 @@ function upgradeSeedData(data) {
             document.getElementById('modal-edit-ex').classList.remove('active');
         }
 
+        /** Reporte un réglage sur un exercice (clone de séance ou fiche). */
+        function applyExSettings(ex, r) {
+            ex.series = r.series;
+            ex.type = r.type;
+            ex.valeur = r.valeur;
+            ex.repos = r.repos;
+            ex.poids = r.poids;
+            ex.unilateral = r.unilateral;
+            ex.tempo = r.tempo;
+            if (r.type === 'kegel') {
+                ex.kegel_on = r.kegel_on;
+                ex.kegel_off = r.kegel_off;
+            }
+            if (GUIDE_ETAPE_TYPES.includes(r.type)) {
+                if (r.etapes.length) ex.etapes = r.etapes.map(e => Object.assign({}, e));
+                else delete ex.etapes;
+            }
+        }
+
         function saveEditEx() {
             triggerHaptic();
-            const series = parseInt(document.getElementById('edit-ex-series').value) || 1;
-            const type = document.getElementById('edit-ex-type').value;
-            const valeur = parseFloat(document.getElementById('edit-ex-valeur').value) || 1;
-            const repos = parseInt(document.getElementById('edit-ex-repos').value) || 0;
-            let poids = 0;
-            if (document.getElementById('edit-ex-poids')) poids = parseFloat(document.getElementById('edit-ex-poids').value) || 0;
-            const kOn = parseInt(document.getElementById('edit-ex-kegel-on').value) || 5;
-            const kOff = parseInt(document.getElementById('edit-ex-kegel-off').value) || 5;
+            const reglage = readEditExForm();
+            const modal = document.getElementById('modal-edit-ex');
+            const mode = modal.dataset.mode;
+            const ex = mode === 'temp'
+                ? currentViewedPlanExercises[parseInt(modal.dataset.editingTempIndex, 10)]
+                : currentWorkout.exercices[currentWorkout.currentExIndex];
+            if (!ex) return;
+            applyExSettings(ex, reglage);
 
-            const mode = document.getElementById('modal-edit-ex').dataset.mode;
-
-            if (mode === "temp") {
-                // Update temp clone list
-                const idx = parseInt(document.getElementById('modal-edit-ex').dataset.editingTempIndex);
-                const ex = currentViewedPlanExercises[idx];
-                ex.series = series;
-                ex.type = type;
-                ex.valeur = valeur;
-                ex.repos = repos;
-                ex.poids = poids;
-                if (type === 'kegel') {
-                    ex.kegel_on = kOn;
-                    ex.kegel_off = kOff;
+            if (document.getElementById('edit-ex-persist').checked) {
+                const source = db.exercices.find(e => String(e.id) === String(ex.id));
+                if (source) {
+                    applyExSettings(source, reglage);
+                    coachSaveDb();
                 }
-                closeEditExModal();
+            }
+
+            closeEditExModal();
+            if (mode === 'temp') {
                 renderPlanExercisesList();
             } else {
-                // Update current workout instance
-                const ex = currentWorkout.exercices[currentWorkout.currentExIndex];
-                ex.series = series;
-                ex.type = type;
-                ex.valeur = valeur;
-                ex.repos = repos;
-                ex.poids = poids;
-                if (type === 'kegel') {
-                    ex.kegel_on = kOn;
-                    ex.kegel_off = kOff;
-                }
-                closeEditExModal();
-                renderWorkoutStep(); // re-render step to apply changes visually
+                coachSaveActive();
+                renderWorkoutStep(); // la série en cours repart avec le nouveau réglage
             }
         }
 

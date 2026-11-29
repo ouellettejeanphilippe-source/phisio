@@ -63,6 +63,67 @@ function guideSides(ex) {
     return ex && ex.unilateral && guideType(ex) !== 'kegel' ? ['gauche', 'droit'] : [null];
 }
 
+/** Nombre maximal d'étapes dans le déroulé d'une répétition. */
+const GUIDE_MAX_ETAPES = 8;
+const GUIDE_MIN_ETAPE_SECS = 0.5;
+const GUIDE_MAX_ETAPE_SECS = 120;
+
+/** Types d'exercice dont une répétition peut se découper en étapes. */
+const GUIDE_ETAPE_TYPES = ['reps', 'poids', 'kegel'];
+
+/**
+ * Étapes proposées dans l'éditeur, avec leur durée de départ. Le nom reste
+ * modifiable : « Expirez, contractez » se compose à partir de « Expirez ».
+ */
+const ETAPE_PRESETS = [
+    { nom: 'Expirez', secs: 4 },
+    { nom: 'Inspirez', secs: 4 },
+    { nom: 'Contractez', secs: 5 },
+    { nom: 'Relâchez', secs: 5 },
+    { nom: 'Tenez', secs: 5 },
+    { nom: 'Montez', secs: 2 },
+    { nom: 'Descendez', secs: 2 },
+    { nom: 'Pause', secs: 2 }
+];
+
+/**
+ * Déroulé d'une répétition défini sur l'exercice (champ `etapes`), nettoyé :
+ * noms non vides, durées bornées, huit étapes au plus.
+ * @returns {Array<{nom: string, secs: number}>} vide si rien n'est défini
+ */
+function guideEtapes(ex) {
+    if (!ex || !Array.isArray(ex.etapes)) return [];
+    return ex.etapes
+        .map(e => ({ nom: String((e && e.nom) || '').trim().slice(0, 60), brut: parseFloat(e && e.secs) }))
+        .filter(e => e.nom && e.brut > 0)
+        .slice(0, GUIDE_MAX_ETAPES)
+        .map(e => ({
+            nom: e.nom,
+            secs: Math.round(Math.min(GUIDE_MAX_ETAPE_SECS, Math.max(GUIDE_MIN_ETAPE_SECS, e.brut)) * 2) / 2
+        }));
+}
+
+/** Vrai si l'exercice se déroule par étapes (et que son type le permet). */
+function guideUsesEtapes(ex) {
+    return GUIDE_ETAPE_TYPES.includes(guideType(ex)) && guideEtapes(ex).length > 0;
+}
+
+/** Durée d'une répétition découpée en étapes, en secondes. */
+function etapesDuration(etapes) {
+    return (etapes || []).reduce((acc, e) => acc + (parseFloat(e && e.secs) || 0), 0);
+}
+
+/**
+ * Tonalité d'une étape, pour sa couleur à l'écran : l'effort (expirer,
+ * contracter, tenir, monter) ou le retour au calme (inspirer, relâcher).
+ */
+function etapeTone(nom) {
+    const n = String(nom || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    if (/inspir|relach|descend|repos|pause|detend/.test(n)) return 'calm';
+    if (/expir|contract|ten|serr|mont|pouss|souffl/.test(n)) return 'effort';
+    return 'neutral';
+}
+
 /**
  * Déroulé complet d'une série, étape par étape.
  * @param {Object} ex - exercice de la séance
@@ -79,7 +140,16 @@ function buildSetSteps(ex, opts = {}) {
     guideSides(ex).forEach((side, i) => {
         if (i > 0) steps.push({ kind: 'switch', secs: GUIDE_SWITCH_SECS, side });
 
-        if (type === 'secs') {
+        const etapes = GUIDE_ETAPE_TYPES.includes(type) ? guideEtapes(ex) : [];
+        if (etapes.length) {
+            // Chaque répétition suit le déroulé défini : « Expirez 5 s → Inspirez 5 s ».
+            const total = Math.min(GUIDE_MAX_REPS, guideCount(ex.valeur, 10));
+            for (let r = 1; r <= total; r++) {
+                etapes.forEach((e, j) => {
+                    steps.push({ kind: 'phase', secs: e.secs, label: e.nom, phase: j, phases: etapes.length, rep: r, total, side });
+                });
+            }
+        } else if (type === 'secs') {
             steps.push({ kind: 'hold', secs: guideCount(ex.valeur, 30), side });
         } else if (type === 'kegel') {
             const total = Math.min(GUIDE_MAX_REPS, guideCount(ex.valeur, 10));
@@ -143,7 +213,7 @@ function describeTarget(ex) {
     const val = ex.valeur;
     let what;
     if (type === 'secs') what = `${guideCount(val, 30)} secondes de maintien`;
-    else if (type === 'kegel') what = `${guideCount(val, 10)} cycles`;
+    else if (type === 'kegel' && !guideUsesEtapes(ex)) what = `${guideCount(val, 10)} cycles`;
     else if (type === 'distance') what = `${val} kilomètres`;
     else what = `${guideCount(val, 10)} répétitions`;
     let txt = `${series} série${series > 1 ? 's' : ''} de ${what}`;
@@ -165,6 +235,7 @@ function doneInSet(steps, index, elapsedInStep = 0) {
         if (s.kind === 'switch' && i < index) sides++;
         if (i < index) {
             if (s.kind === 'rep') reps++;
+            if (s.kind === 'phase' && s.phase === s.phases - 1) reps++;
             if (s.kind === 'hold') secs += s.secs;
             if (s.kind === 'relax') cycles++;
         } else if (i === index && s.kind === 'hold') {
@@ -387,6 +458,15 @@ function guideEnterStep(index) {
             }
             if (step.rep === step.total) guideVibrate(80);
             break;
+        case 'phase': {
+            // Un bip plus aigu pour l'effort, plus grave pour le retour au calme
+            const ton = etapeTone(step.label);
+            playBeep(ton === 'effort' ? 700 : (ton === 'calm' ? 420 : 560), 0.12);
+            if (step.phase === 0) guideVibrate(step.rep === step.total ? 120 : 60);
+            // « 3. Expirez, contractez » au début de la répétition, puis l'étape seule
+            guideSay(step.phase === 0 ? `${step.rep}. ${step.label}` : step.label);
+            break;
+        }
         case 'manual':
             playBeep(600, 0.2);
             guideSay("À vous. Touchez « J'ai terminé » une fois fini.");
@@ -652,6 +732,7 @@ function guideRender() {
 
     const view = guideEl('guided-view');
     view.dataset.kind = step.kind;
+    view.dataset.tone = step.kind === 'phase' ? etapeTone(step.label) : '';
     view.classList.toggle('is-paused', guide.paused);
 
     // Pendant le repos, on présente l'exercice qui vient.
@@ -673,7 +754,7 @@ function guideRender() {
     }
     guideEl('guided-sub').textContent = parts.join(' · ');
 
-    let phase = GUIDE_LABELS[step.kind] || '';
+    let phase = step.kind === 'phase' ? step.label : (GUIDE_LABELS[step.kind] || '');
     if (step.kind === 'hold' && step.side) phase = `Tenez · côté ${step.side}`;
     guideEl('guided-phase').textContent = guide.paused ? 'En pause' : phase;
 
@@ -707,6 +788,11 @@ function guideRenderProgress(step, left) {
         // L'anneau suit la série ; il avance en continu pendant la répétition.
         const inRep = step.secs ? Math.min(1, guide.elapsed / step.secs) : 0;
         fraction = (step.rep - 1 + inRep) / step.total;
+    } else if (step.kind === 'phase') {
+        // Le compte à rebours de l'étape ; l'anneau suit l'étape en cours.
+        big.textContent = Math.max(1, Math.ceil(left));
+        unit.textContent = `rép. ${step.rep} sur ${step.total}`;
+        fraction = step.secs ? Math.min(1, guide.elapsed / step.secs) : 0;
     } else if (step.kind === 'contract' || step.kind === 'relax') {
         big.textContent = Math.max(1, Math.ceil(left));
         unit.textContent = `cycle ${step.cycle}/${step.total}`;
@@ -737,6 +823,137 @@ function guideRenderPause() {
         const enAttente = guide.phase === 'rest' || (step && (step.kind === 'prepare' || step.kind === 'switch'));
         skip.textContent = enAttente ? 'Passer' : 'Finir la série';
     }
+}
+
+/* ---------- Éditeur du déroulé d'une répétition ---------- */
+
+/**
+ * Petit éditeur réutilisable : la fiche d'un exercice et la fenêtre
+ * « Modifier » (avant ou pendant la séance) l'affichent dans un conteneur.
+ * État : { etapes, onChange } par identifiant de conteneur.
+ */
+const etapesEditors = {};
+
+/** Modèles en un geste : la respiration, et la respiration du plancher pelvien. */
+const ETAPE_COMBOS = [
+    { label: 'Expirez → Inspirez', etapes: [{ nom: 'Expirez', secs: 4 }, { nom: 'Inspirez', secs: 4 }] },
+    { label: 'Contracter en expirant', etapes: [{ nom: 'Expirez, contractez', secs: 5 }, { nom: 'Inspirez, relâchez', secs: 5 }] },
+    { label: 'Monter, tenir, descendre', etapes: [{ nom: 'Montez', secs: 2 }, { nom: 'Tenez', secs: 3 }, { nom: 'Descendez', secs: 2 }] }
+];
+
+function etapesEditorMount(id, etapes, onChange) {
+    etapesEditors[id] = {
+        etapes: (Array.isArray(etapes) ? etapes : []).map(e => ({ nom: e.nom || '', secs: parseFloat(e.secs) || 4 })),
+        onChange: typeof onChange === 'function' ? onChange : null
+    };
+    etapesEditorRender(id);
+}
+
+/** Étapes saisies, nettoyées (même règles que la séance guidée). */
+function etapesEditorRead(id) {
+    const ed = etapesEditors[id];
+    return ed ? guideEtapes({ etapes: ed.etapes }) : [];
+}
+
+function etapesEditorChanged(id) {
+    const ed = etapesEditors[id];
+    const box = guideEl(id);
+    if (!ed || !box) return;
+    const sum = box.querySelector('.etapes-sum');
+    const duree = etapesDuration(etapesEditorRead(id));
+    if (sum) {
+        sum.textContent = duree > 0
+            ? `${String(duree).replace('.', ',')} s par répétition`
+            : '';
+    }
+    if (ed.onChange) ed.onChange(etapesEditorRead(id));
+}
+
+function etapesEditorRender(id) {
+    const ed = etapesEditors[id];
+    const box = guideEl(id);
+    if (!ed || !box) return;
+    const esc = (v) => (typeof escapeHtml === 'function' ? escapeHtml(v) : String(v));
+
+    const lignes = ed.etapes.map((e, i) => `
+        <li class="etape-row">
+            <span class="num">${i + 1}</span>
+            <input type="text" class="field etape-nom" value="${esc(e.nom)}" maxlength="60"
+                aria-label="Étape ${i + 1} : consigne" placeholder="Ex. : Expirez, contractez"
+                oninput="etapesEditorSet('${id}', ${i}, 'nom', this.value)">
+            <span class="etape-secs">
+                <button type="button" class="plan-ex-btn" aria-label="Étape ${i + 1} : une demi-seconde de moins" onclick="etapesEditorStep('${id}', ${i}, -0.5)">−</button>
+                <input type="number" class="field" value="${esc(e.secs)}" min="0.5" max="120" step="0.5" inputmode="decimal"
+                    aria-label="Étape ${i + 1} : durée en secondes" oninput="etapesEditorSet('${id}', ${i}, 'secs', this.value)">
+                <span class="etape-unit">s</span>
+                <button type="button" class="plan-ex-btn" aria-label="Étape ${i + 1} : une demi-seconde de plus" onclick="etapesEditorStep('${id}', ${i}, 0.5)">+</button>
+            </span>
+            <span class="etape-tools">
+                ${i > 0 ? `<button type="button" class="plan-ex-btn" aria-label="Monter l'étape ${i + 1}" onclick="etapesEditorMove('${id}', ${i}, -1)">↑</button>` : ''}
+                <button type="button" class="plan-ex-btn is-remove" aria-label="Retirer l'étape ${i + 1}" onclick="etapesEditorRemove('${id}', ${i})">×</button>
+            </span>
+        </li>`).join('');
+
+    const plein = ed.etapes.length >= GUIDE_MAX_ETAPES;
+    const presets = ETAPE_PRESETS.map((p, i) =>
+        `<button type="button" class="filter-tag" ${plein ? 'disabled' : ''} onclick="etapesEditorAdd('${id}', ${i})">+ ${esc(p.nom)}</button>`).join('');
+    const combos = ed.etapes.length ? '' : ETAPE_COMBOS.map((c, i) =>
+        `<button type="button" class="filter-tag etape-combo" onclick="etapesEditorCombo('${id}', ${i})">${esc(c.label)}</button>`).join('');
+
+    box.innerHTML = `
+        ${ed.etapes.length
+            ? `<ol class="etapes-list">${lignes}</ol>`
+            : '<p class="etapes-empty">Aucune étape : la voix compte simplement les répétitions, au rythme choisi.</p>'}
+        ${combos ? `<div class="etapes-presets"><span class="etapes-presets-label">Modèles</span>${combos}</div>` : ''}
+        <div class="etapes-presets"><span class="etapes-presets-label">Ajouter</span>${presets}</div>
+        <div class="etapes-sum"></div>`;
+    etapesEditorChanged(id);
+}
+
+function etapesEditorSet(id, i, champ, valeur) {
+    const ed = etapesEditors[id];
+    if (!ed || !ed.etapes[i]) return;
+    ed.etapes[i][champ] = champ === 'secs' ? (parseFloat(valeur) || 0) : valeur;
+    etapesEditorChanged(id);
+}
+
+function etapesEditorStep(id, i, delta) {
+    const ed = etapesEditors[id];
+    if (!ed || !ed.etapes[i]) return;
+    const v = (parseFloat(ed.etapes[i].secs) || 0) + delta;
+    ed.etapes[i].secs = Math.min(GUIDE_MAX_ETAPE_SECS, Math.max(GUIDE_MIN_ETAPE_SECS, Math.round(v * 2) / 2));
+    etapesEditorRender(id);
+}
+
+function etapesEditorAdd(id, presetIndex) {
+    const ed = etapesEditors[id];
+    const p = ETAPE_PRESETS[presetIndex];
+    if (!ed || !p || ed.etapes.length >= GUIDE_MAX_ETAPES) return;
+    ed.etapes.push({ nom: p.nom, secs: p.secs });
+    etapesEditorRender(id);
+}
+
+function etapesEditorCombo(id, comboIndex) {
+    const ed = etapesEditors[id];
+    const c = ETAPE_COMBOS[comboIndex];
+    if (!ed || !c) return;
+    ed.etapes = c.etapes.map(e => Object.assign({}, e));
+    etapesEditorRender(id);
+}
+
+function etapesEditorRemove(id, i) {
+    const ed = etapesEditors[id];
+    if (!ed) return;
+    ed.etapes.splice(i, 1);
+    etapesEditorRender(id);
+}
+
+function etapesEditorMove(id, i, delta) {
+    const ed = etapesEditors[id];
+    const j = i + delta;
+    if (!ed || j < 0 || j >= ed.etapes.length) return;
+    [ed.etapes[i], ed.etapes[j]] = [ed.etapes[j], ed.etapes[i]];
+    etapesEditorRender(id);
 }
 
 /* ---------- Préférences (écran Paramètres) ---------- */
@@ -795,6 +1012,12 @@ if (typeof document !== 'undefined') {
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
+        ETAPE_PRESETS,
+        GUIDE_MAX_ETAPES,
+        guideEtapes,
+        guideUsesEtapes,
+        etapesDuration,
+        etapeTone,
         GUIDE_DEFAULT_TEMPO,
         GUIDE_PREPARE_SECS,
         GUIDE_SWITCH_SECS,

@@ -169,8 +169,12 @@ function rxParts(ex) {
     const valeur = Number(ex.valeur) || 0;
     const prefixe = series > 1 ? `${series} × ` : '';
     const cote = ex.unilateral ? ' par côté' : '';
+    // Déroulé d'une répétition (champ `etapes`, voir js/guide.js)
+    const etapes = ['reps', 'poids', 'kegel', undefined].includes(ex.type) && Array.isArray(ex.etapes)
+        ? ex.etapes.filter(e => e && String(e.nom || '').trim() && parseFloat(e.secs) > 0)
+        : [];
     let dose;
-    switch (ex.type) {
+    switch (etapes.length && ex.type === 'kegel' ? 'reps' : ex.type) {
         case 'secs':
             dose = `${prefixe}${formatShortDuration(valeur)}${cote}`;
             break;
@@ -190,6 +194,13 @@ function rxParts(ex) {
     }
 
     const parts = [{ kind: 'dose', text: dose }];
+    if (etapes.length) {
+        const fmt = n => String(Math.round(parseFloat(n) * 2) / 2).replace('.', ',');
+        const texte = etapes.length <= 3
+            ? etapes.map(e => `${String(e.nom).trim().toLowerCase()} ${fmt(e.secs)} s`).join(' → ')
+            : `${etapes.length} étapes, ${fmt(etapes.reduce((a, e) => a + parseFloat(e.secs), 0))} s par rép.`;
+        parts.push({ kind: 'flow', text: texte });
+    }
     const repos = Number(ex.repos) || 0;
     if (repos > 0 && series > 1) parts.push({ kind: 'rest', text: `repos ${formatShortDuration(repos)}` });
 
@@ -202,12 +213,17 @@ function rxParts(ex) {
 
 /** La même prescription, prête à afficher (classe CSS .rx). */
 function rxHtml(ex) {
-    return rxParts(ex).map(p => {
+    const parts = rxParts(ex);
+    const ligne = parts.filter(p => p.kind !== 'flow').map(p => {
         const texte = escapeHtml(p.text);
         if (p.kind === 'dose') return `<b>${texte}</b>`;
         if (p.kind === 'daily') return `<span class="rx-daily">${texte}</span>`;
         return `<span>${texte}</span>`;
     }).join('<span class="rx-sep">·</span>');
+    // Le déroulé d'une répétition va sur sa propre ligne
+    const flow = parts.filter(p => p.kind === 'flow')
+        .map(p => `<span class="rx-flow">${escapeHtml(p.text)}</span>`).join('');
+    return ligne + flow;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
