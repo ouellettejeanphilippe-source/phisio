@@ -1087,6 +1087,12 @@ select.search-bar, select.field { appearance: none; background-image: linear-gra
 .settings-buttons > button { flex: 1; min-width: 160px; margin: 0; }
 
 .settings-status { margin-top: 12px; font-size: 0.88rem; color: var(--ink-3); text-align: center; }
+.settings-status.is-error { color: var(--danger); }
+.gh-help { margin-bottom: 16px; font-size: 0.92rem; color: var(--ink-2); }
+.gh-help > summary { cursor: pointer; color: var(--accent); padding: 6px 0; }
+.gh-help ol { margin: 8px 0 0 20px; }
+.gh-help li { margin-bottom: 8px; line-height: 1.45; }
+.gh-help a { color: var(--accent); }
 
 .pref-row {
     display: flex;

@@ -9,7 +9,7 @@
  * une fois l'application installée sur le téléphone, aucune mise à jour ne
  * pouvait plus lui parvenir.
  */
-const CACHE_NAME = 'fitness-tracker-v6';
+const CACHE_NAME = 'fitness-tracker-v7';
 
 const APP_SHELL = [
   '/',
@@ -23,6 +23,7 @@ const APP_SHELL = [
   '/js/guide.js',
   '/js/today.js',
   '/js/discover.js',
+  '/js/github-sync.js',
   '/manifest.json'
 ];
 

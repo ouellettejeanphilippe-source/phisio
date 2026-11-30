@@ -275,6 +275,37 @@
                     <div id="storage-info" class="settings-status"></div>
                 </div>
 
+                <div class="settings-card" id="gh-card">
+                    <h2>Synchronisation entre appareils</h2>
+                    <p>Gardez le même carnet sur votre téléphone, votre tablette et votre ordinateur. Il est rangé dans un dépôt GitHub privé qui vous appartient, et chaque modification y est conservée.</p>
+                    <div id="gh-setup">
+                        <details class="gh-help">
+                            <summary>Comment faire, la première fois</summary>
+                            <ol>
+                                <li>Sur GitHub, <a href="https://github.com/new" target="_blank" rel="noopener">créez un dépôt</a> <strong>privé</strong>, par exemple « carnet-physio-donnees ».</li>
+                                <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Créez un jeton d'accès</a> : sous « Repository access », choisissez « Only select repositories » et ce dépôt ; sous « Permissions », donnez « Contents : Read and write ».</li>
+                                <li>Entrez ci-dessous le nom du dépôt et le jeton. Faites de même sur vos autres appareils.</li>
+                            </ol>
+                        </details>
+                        <label for="gh-repo" class="field-label">Dépôt privé</label>
+                        <input type="text" id="gh-repo" class="field" placeholder="votre-nom/carnet-physio-donnees" autocomplete="off" autocapitalize="off" spellcheck="false">
+                        <label for="gh-token" class="field-label" style="margin-top: 12px;">Jeton d'accès</label>
+                        <input type="password" id="gh-token" class="field" placeholder="github_pat_…" autocomplete="off">
+                        <p class="field-hint" style="margin-top: 8px;">Le jeton reste sur cet appareil : il n'est ni exporté ni synchronisé.</p>
+                        <div class="settings-buttons">
+                            <button id="btn-gh-connect" class="btn-action" onclick="ghConnect()">Connecter</button>
+                        </div>
+                    </div>
+                    <div id="gh-connected" style="display: none;">
+                        <p class="field-hint">Relié à <strong id="gh-repo-name"></strong>. La synchronisation se fait toute seule à l'ouverture et après vos modifications.</p>
+                        <div class="settings-buttons">
+                            <button id="btn-gh-sync" class="btn-action" onclick="ghSyncNow()">Synchroniser maintenant</button>
+                            <button id="btn-gh-disconnect" class="btn-timer" onclick="ghDisconnect()">Déconnecter</button>
+                        </div>
+                    </div>
+                    <div id="gh-status" class="settings-status" role="status"></div>
+                </div>
+
                 <details class="settings-advanced">
                     <summary>Avancé</summary>
 
@@ -796,6 +827,7 @@
     <script src="js/guide.js"></script>
     <script src="js/today.js"></script>
     <script src="js/discover.js"></script>
+    <script src="js/github-sync.js"></script>
     <!-- Modal : découvrir de nouveaux exercices dans le catalogue -->
     <div class="modal-overlay" id="modal-discover" onclick="closeDiscover(event)">
         <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 720px; padding: 2rem; display: flex; flex-direction: column; max-height: 90vh;">

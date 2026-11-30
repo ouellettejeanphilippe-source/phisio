@@ -78,6 +78,12 @@
       (« Expirez, contractez 5 s → Inspirez, relâchez 5 s »), définies dans la fiche ou réglées
       juste avant la séance (fenêtre « Régler », avec durée estimée et option « garder pour les
       prochaines fois »). La séance guidée annonce chaque étape avec le numéro de répétition.
+- [x] **Synchronisation entre appareils par GitHub** (`js/github-sync.js`) : le carnet
+      (programmes, exercices, séances, journal) est rangé dans un fichier d'un dépôt GitHub
+      privé de l'utilisateur. Synchronisation automatique à l'ouverture et après les
+      modifications, fusion quand deux appareils ont changé, jamais pendant une séance.
+      Tests : `js/github-sync.test.js` et `tests/e2e/test_github_sync.py` (faux GitHub).
+      Reste à valider une fois avec un vrai dépôt et un vrai jeton.
 - [x] **Tests E2E** : `tests/e2e/test_workout_engine.py` (moteur de séance),
       `tests/e2e/test_progress_tracking.py` (journal, reprise, sauvegarde, CRUD) et
       `tests/e2e/test_catalogue.py` (catalogue, découverte, import, complètement) et

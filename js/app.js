@@ -973,6 +973,7 @@ function upgradeSeedData(data) {
             initCoach();
             switchTab('today');
             hideLoader();
+            if (typeof initGithubSync === 'function') initGithubSync();
         }
 
         function updateStatusUI() {
