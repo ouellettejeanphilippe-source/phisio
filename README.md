@@ -29,6 +29,7 @@ Elle fonctionne entièrement hors ligne, sur votre téléphone, sans compte et s
 ### Vous ne perdez plus votre séance ni vos données
 * **Reprise de séance :** un appel, un écran verrouillé, une appli fermée ? La séance est retrouvée telle quelle au retour.
 * **Sauvegarde complète :** l'export contient vos programmes, votre historique **et** votre journal de performance.
+* **Synchronisation entre appareils :** reliez votre téléphone, votre tablette et votre ordinateur à un dépôt GitHub privé qui vous appartient (Réglages → Synchronisation entre appareils). Le carnet s'y met à jour tout seul, et chaque version y est conservée.
 * **Import :** restaurez une sauvegarde sur un nouveau téléphone, en remplaçant ou en fusionnant avec ce qui est déjà là.
 * **Filet de sécurité :** une copie de secours est prise automatiquement avant tout import, toute synchronisation et tout effacement. Un bouton « Annuler la dernière opération » la restaure.
 

@@ -29,6 +29,7 @@ Les scripts sont chargés dans cet ordre, chacun s'appuyant sur le précédent :
 | `js/guide.js` | **Séance guidée.** Déroulé d'une série (fonctions pures testées sous Node) et lecteur qui pilote l'écran de séance : voix, bips, vibrations, minuterie, repos, enchaînement. |
 | `js/today.js` | **Écran « Aujourd'hui ».** Choix du programme du jour, semaine, résumé (fonctions pures testées sous Node), puis rendu de l'accueil. |
 | `js/discover.js` | **Interface de découverte.** Téléchargement du catalogue, navigateur de recherche et de suggestions, import, complètement d'un exercice existant. |
+| `js/github-sync.js` | **Synchronisation entre appareils.** Décision de synchronisation (fonctions pures testées sous Node), appels à l'API GitHub, carte des réglages. |
 
 `js/coach.js`, `js/guide.js`, `js/today.js` et `js/discover.js` accèdent aux variables globales de `js/app.js` (`db`, `currentWorkout`…) : ces déclarations `let` de premier niveau sont partagées entre scripts classiques du même document, ces fichiers étant chargés après `app.js`.
 
@@ -46,6 +47,7 @@ Les scripts sont chargés dans cet ordre, chacun s'appuyant sur le précédent :
 | `sync_url`, `last_sync`, `fitness_sound_pref`, `fitness_prefill_pref` | Réglages. |
 | `fitness_seed_version` | Dernière version du contenu de départ appliquée aux données de l'appareil (voir « Mises à jour du contenu de départ »). |
 | `fitness_guided_pref`, `fitness_voice_pref` | Séance guidée et guidage vocal (`GUIDE_KEYS` dans `js/guide.js`), activés par défaut. |
+| `fitness_github_repo`, `fitness_github_token`, `fitness_github_state` | Synchronisation GitHub (`GH_KEYS` dans `js/github-sync.js`) : dépôt, jeton d'accès, et état de la dernière synchronisation (`{sha, print, at, error}`). **Jamais exportés ni synchronisés.** |
 
 Toutes les écritures passent par `writeJSON()`, qui intercepte le dépassement de quota : le journal le plus ancien est élagué puis l'écriture est retentée, plutôt que de perdre silencieusement la donnée qui vient d'être produite.
 
@@ -193,6 +195,42 @@ Une copie de secours (`takeSnapshot()`) est prise automatiquement avant tout imp
 ## Synchronisation Google Sheets
 
 La synchronisation propose désormais une **fusion** lorsque l'appareil contient des créations locales (identifiants préfixés `custom_`, `web_`, `plan_`). L'ancien comportement remplaçait l'intégralité de la base et effaçait donc ces créations à chaque synchronisation.
+
+## Synchronisation entre appareils par GitHub (`js/github-sync.js`)
+
+Le carnet est rangé dans le fichier `carnet-physio.json` d'un dépôt GitHub **privé** de
+l'utilisateur, lu et écrit par l'API « contents » avec un jeton d'accès limité à ce
+dépôt (« Contents : Read and write »). Le fichier a le format de `buildBackup()`, sans
+les réglages (propres à chaque appareil) ni les champs calculés (`ghNormalize`). Chaque
+écriture est un commit : le dépôt garde l'historique du carnet. Un dépôt public est
+refusé à la connexion (`ghCheckRepo`).
+
+L'appareil retient la version du fichier vue à la dernière synchronisation (`sha`) et
+l'empreinte de ses propres données à ce moment (`print`, `ghFingerprint`).
+`ghPlanSync` en déduit qui a changé :
+
+| Mode | Situation | Effet |
+| --- | --- | --- |
+| `init` | le dépôt n'a pas encore de fichier | l'appareil est envoyé |
+| `same` | contenus identiques | rien |
+| `push` | seul l'appareil a changé | l'appareil remplace le fichier (suppressions comprises) |
+| `pull` | seul le dépôt a changé | le fichier remplace l'appareil (suppressions comprises) |
+| `merge` | les deux ont changé, ou première rencontre | `mergeDb`, `mergeSessions`, `mergeLogs` ; rien n'est supprimé |
+
+En `merge`, une fiche modifiée des deux côtés garde la version de l'appareil ; à la
+première rencontre (ou si l'appareil est vide), c'est celle du dépôt, pour qu'un nouvel
+appareil ne recouvre pas le carnet avec le contenu de départ. Un appareil vidé ne vide
+jamais le dépôt. Limite connue : en `merge`, une fiche supprimée d'un seul côté revient.
+
+L'écriture envoie le `sha` lu : si un autre appareil a écrit entre-temps, GitHub répond
+409 et la synchronisation recommence (`ghSyncOnce`, trois essais). Avant de remplacer
+les données de l'appareil, une copie de secours est prise (`takeSnapshot`), et rien
+n'est appliqué pendant une séance. Un fichier qui n'est pas un carnet n'est jamais écrasé.
+
+Déclencheurs (`initGithubSync`) : à l'ouverture, au retour dans l'application après
+5 minutes, au retour du réseau, et toutes les minutes si les données de l'appareil ont
+changé. Les lectures passent `cache: 'no-store'` : sans cela le navigateur resservirait
+une réponse de l'API vieille d'une minute.
 
 ## Catalogue d'exercices (`js/catalogue.js`)
 
