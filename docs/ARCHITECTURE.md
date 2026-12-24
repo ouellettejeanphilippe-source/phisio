@@ -24,6 +24,8 @@ Les scripts sont chargés dans cet ordre, chacun s'appuyant sur le précédent :
 | `js/utils.js` | Fonctions pures sans état : visuels SVG de repli (`getExImage`, `hasOwnImage`), échappement HTML (`escapeHtml`), ligne de prescription (`rxParts`, `rxHtml`, `formatShortDuration`). |
 | `js/store.js` | **Couche de données.** Journal de performance, historique de séances, sauvegarde/restauration, séance en cours, calculs (volume, série de jours, formatage). |
 | `js/catalogue.js` | **Catalogue d'exercices.** Téléchargement et compactage de la base wger, recherche locale, suggestions, rapprochement de noms. Fonctions de calcul pures. |
+| `js/identite.js` | **Le vrai nom des exercices.** Fiches (noms, décorticage, démonstration), résolution et assistant de recherche ; fonctions pures testées sous Node, puis rendu. |
+| `js/bilan.js` | **Bilan pour le physio.** Calculs et texte purs testés sous Node, courbe de douleur, partage. |
 | `js/app.js` | **Contrôleur.** État global (`db`, `currentWorkout`), navigation, rendu, et machine à états du mode « Séance ». |
 | `js/coach.js` | **Fonctionnalités de suivi.** Se branche sur `app.js` : journalisation des séries, reprise des charges, reprise de séance, CRUD bibliothèque/programmes, sauvegarde, statistiques de progression. |
 | `js/guide.js` | **Séance guidée.** Déroulé d'une série (fonctions pures testées sous Node) et lecteur qui pilote l'écran de séance : voix, bips, vibrations, minuterie, repos, enchaînement. |
@@ -185,6 +187,33 @@ une ligne de prescription par exercice. Les choix, tous dans `css/style.css` :
   `.ex-row`) dans un `.ledger`, plus des cartes illustrées. Une image n'est affichée que
   si l'exercice a la sienne (`hasOwnImage`) : plus de pictogramme générique.
 - Pas d'emoji dans l'interface, pas de libellés en capitales, pas de confettis.
+
+## Le vrai nom d'un exercice (`js/identite.js`)
+
+`IDENTITES` relie les mots de la feuille du physio au nom courant. Une fiche a un ou
+plusieurs mouvements possibles (`options`) ; `question` n'est présent que si la feuille
+est ambiguë. `resolveIdentite(ex)` donne l'un de ces statuts :
+
+| Statut | Sens |
+| --- | --- |
+| `reconnu` | le nom correspond exactement à une fiche sans ambiguïté |
+| `a-confirmer` | deux mouvements possibles : l'application pose la question |
+| `confirme` | l'utilisateur a tranché |
+| `inconnu` | aucune fiche, ou fiche écartée (« Aucun de ceux-là ») |
+
+Le rapprochement est exact (accents et casse mis à part), jamais approximatif. Le choix
+est rangé dans l'exercice, sans changer son nom ni ses consignes :
+`ex.identite = { cle, nom, en, statut: 'confirme' }`, `{ nom, statut: 'confirme' }` pour un
+nom saisi à la main, `{ statut: 'autre' }` pour une fiche écartée. Il suit donc les
+sauvegardes et la synchronisation GitHub, et il est conservé lors d'une synchronisation
+Google Sheets si l'identifiant et le nom n'ont pas changé. Un nom sûr sert aussi à
+« Compléter depuis le catalogue ». Seul un nom sûr est montré dans la liste et le bilan.
+
+Chaque question montre d'où vient l'exercice (`identiteProvenance`) : feuille d'après les tags,
+programmes, exercices voisins, dosage et mots-clés vidéo d'origine.
+
+Les vidéos sont des liens YouTube choisis sur leur titre, leur description et leurs
+images ; elles n'ont pas été validées par un physio.
 
 ## Sauvegarde et restauration
 

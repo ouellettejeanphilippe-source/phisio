@@ -1448,6 +1448,7 @@ function upgradeSeedData(data) {
         function renderExercices(exercicesToRender) {
             const grid = document.getElementById('exercices-grid');
             grid.innerHTML = '';
+            renderIdentiteBanner();
 
             const compteur = document.getElementById('exercices-count');
             if (compteur) {
@@ -1470,6 +1471,11 @@ function upgradeSeedData(data) {
                 const meta = tags.slice();
                 if (ex.equipement) meta.push(ex.equipement);
 
+                // Le vrai nom n'est montré que s'il est sûr et différent
+                const identite = resolveIdentite(ex);
+                const vraiNom = ['confirme', 'reconnu'].includes(identite.statut)
+                    && idNormalize(identite.option.nom) !== idNormalize(ex.nom) ? identite.option.nom : '';
+
                 const row = document.createElement('div');
                 row.className = 'ledger-row ex-row';
                 row.tabIndex = 0;
@@ -1484,6 +1490,7 @@ function upgradeSeedData(data) {
                 row.innerHTML = `
                     <div class="ledger-body">
                         <div class="ledger-name">${escapeHtml(ex.nom)}</div>
+                        ${vraiNom ? `<div class="ledger-alias">${escapeHtml(vraiNom)}</div>` : ''}
                         <div class="rx">${rxHtml(ex)}</div>
                         ${meta.length ? `<div class="ledger-meta">${meta.map(escapeHtml).join('<span class="sep">·</span>')}</div>` : ''}
                     </div>
@@ -1642,9 +1649,7 @@ function upgradeSeedData(data) {
             } else if (currentTab === 'exercices') {
                 const activeTag = activeTagFilters['exercices'];
                 const filtered = db.exercices.filter(e => {
-                    const matchesQuery = (e.nom && e.nom.toLowerCase().includes(query)) ||
-                                         (e.description && e.description.toLowerCase().includes(query)) ||
-                                         (e.tags && e.tags.toLowerCase().includes(query));
+                    const matchesQuery = exMatchesSearch(e, query);
                     const matchesTag = activeTag ? (e.tagsArray && e.tagsArray.includes(activeTag)) : true;
                     return matchesQuery && matchesTag;
                 });
@@ -1652,9 +1657,7 @@ function upgradeSeedData(data) {
             } else if (currentTab === 'quick-workout') {
                 const activeTag = activeTagFilters['quick'];
                 const filtered = db.exercices.filter(e => {
-                    const matchesQuery = (e.nom && e.nom.toLowerCase().includes(query)) ||
-                                         (e.description && e.description.toLowerCase().includes(query)) ||
-                                         (e.tags && e.tags.toLowerCase().includes(query));
+                    const matchesQuery = exMatchesSearch(e, query);
                     const matchesTag = activeTag ? (e.tagsArray && e.tagsArray.includes(activeTag)) : true;
                     return matchesQuery && matchesTag;
                 });
@@ -1847,7 +1850,7 @@ function upgradeSeedData(data) {
             document.getElementById('modal-ex-title').textContent = ex.nom;
 
             const tags = ex.tagsArray || (ex.tags || '').split(',').map(t => t.trim()).filter(t => t !== '');
-            let tagsHTML = tags.map(t => `<span class="tag">${t}</span>`).join('');
+            let tagsHTML = tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
             if (ex.equipement) {
                 tagsHTML += `<span class="tag">${escapeHtml(ex.equipement)}</span>`;
             }
@@ -1873,6 +1876,7 @@ function upgradeSeedData(data) {
                 videoBtn.style.display = 'inline-flex';
             }
 
+            renderIdentiteCard(ex);
             coachRenderExerciseExtras(ex);
 
             document.getElementById('modal-ex').classList.add('active');
@@ -2542,7 +2546,7 @@ function upgradeSeedData(data) {
             // Create a map of date strings (YYYY-MM-DD) to count
             const sessionCounts = {};
             sessions.forEach(s => {
-                const dateStr = new Date(s.date).toISOString().split('T')[0];
+                const dateStr = dayKey(s.date); // jour local : le soir, l'heure UTC est déjà au lendemain
                 sessionCounts[dateStr] = (sessionCounts[dateStr] || 0) + 1;
             });
 
@@ -2553,7 +2557,7 @@ function upgradeSeedData(data) {
             for (let i = 6; i >= 0; i--) {
                 const d = new Date(today);
                 d.setDate(d.getDate() - i);
-                const dateStr = d.toISOString().split('T')[0];
+                const dateStr = dayKey(d);
                 const count = sessionCounts[dateStr] || 0;
 
                 const dayName = daysOfWeek[d.getDay()];
@@ -2994,9 +2998,7 @@ function upgradeSeedData(data) {
             const activeTag = activeTagFilters['modalAdd'];
 
             const filtered = db.exercices.filter(e => {
-                const matchesQuery = (e.nom && e.nom.toLowerCase().includes(query)) ||
-                                     (e.description && e.description.toLowerCase().includes(query)) ||
-                                     (e.tags && e.tags.toLowerCase().includes(query));
+                const matchesQuery = exMatchesSearch(e, query);
                 const matchesTag = activeTag ? (e.tagsArray && e.tagsArray.includes(activeTag)) : true;
                 return matchesQuery && matchesTag;
             });

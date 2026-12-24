@@ -445,7 +445,13 @@ function coachApplySyncedData(donnees) {
     if (mode === null) return false;
 
     takeSnapshot('avant synchronisation');
+    // Le Google Sheet ne connaît pas les noms confirmés dans l'application.
+    const identites = new Map(db.exercices.filter(e => e.identite).map(e => [`${e.id}|${e.nom}`, e.identite]));
     db = (mode === 'merge') ? mergeDb(db, donnees) : donnees;
+    db.exercices.forEach(e => {
+        const identite = identites.get(`${e.id}|${e.nom}`);
+        if (identite && !e.identite) e.identite = identite;
+    });
     return true;
 }
 
