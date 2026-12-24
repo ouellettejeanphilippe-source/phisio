@@ -442,7 +442,12 @@ function enrichExerciseFromCatalogue(exId) {
     }
 
     const exercice = db.exercices[index];
-    const entry = findCatalogueMatch(catalogueEntries(), exercice.nom);
+    // Le nom de la feuille d'abord, puis le vrai nom s'il est sûr : c'est lui
+    // que les banques connaissent.
+    const vrai = resolveIdentite(exercice);
+    const sur = vrai.statut === 'confirme' || vrai.statut === 'reconnu';
+    const noms = [exercice.nom].concat(sur ? [vrai.option.en, vrai.option.nom] : []).filter(Boolean);
+    const entry = noms.reduce((trouve, nom) => trouve || findCatalogueMatch(catalogueEntries(), nom), null);
 
     if (!entry) {
         // Rapprochement volontairement strict : mieux vaut faire choisir que

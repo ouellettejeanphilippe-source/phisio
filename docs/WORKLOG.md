@@ -6,7 +6,8 @@
 ## 📋 À faire
 - **Suivi** : refondre l'onglet (encore orienté musculation : tonnage, heatmap) autour de la
   régularité et du ressenti.
-- **Suivi rééducation** : courbes douleur / ressenti et export « pour mon physio ».
+- **Noms à confirmer** : six exercices attendent la réponse de l'utilisateur (bandeau de l'onglet
+  Exercices). Reporter ensuite les réponses comme valeur par défaut dans `js/identite.js`.
 - **Multi-profils** : gérer plusieurs personnes (et donc plusieurs journaux) sur un même appareil.
 - **Audio personnalisé** : remplacer les bips de l'AudioContext par des fichiers MP3 choisis par l'utilisateur.
 - **Virtualisation de liste** : au-delà de 500 exercices, n'afficher dans le DOM que les éléments visibles.
@@ -84,11 +85,20 @@
       modifications, fusion quand deux appareils ont changé, jamais pendant une séance.
       Tests : `js/github-sync.test.js` et `tests/e2e/test_github_sync.py` (faux GitHub).
       Reste à valider une fois avec un vrai dépôt et un vrai jeton.
+- [x] **Le vrai nom des exercices** (`js/identite.js`) : les 41 exercices de départ sont reliés à
+      leur nom courant (« Huit de l'infini » = *Thoracic figure-of-8*), décortiqués (position,
+      mouvement, à sentir, à éviter) et, sauf quelques variantes, accompagnés d'une démonstration. Une question par exercice
+      ambigu, assistant « Retrouver son nom » pour les autres, recherche par vrai nom ou alias.
+- [x] **Bilan pour mon physio** (`js/bilan.js`) : séances, douleur (courbe), effort, exercices faits
+      et notes sur 14, 30 ou 90 jours, à copier ou partager.
+- [x] **Correctif** : une séance faite le soir (après 19 h ou 20 h au Québec) était comptée au
+      lendemain dans le graphique des 7 derniers jours.
 - [x] **Tests E2E** : `tests/e2e/test_workout_engine.py` (moteur de séance),
       `tests/e2e/test_progress_tracking.py` (journal, reprise, sauvegarde, CRUD) et
       `tests/e2e/test_catalogue.py` (catalogue, découverte, import, complètement) et
       `tests/e2e/test_guided_session.py` (séance guidée de bout en bout) et
-      `tests/e2e/test_today.py` (écran d'accueil).
+      `tests/e2e/test_today.py` (écran d'accueil) et
+      `tests/e2e/test_identite.py` (vrai nom, bilan).
 
 ## 💡 Backlog / Idées
 - **Plans d'entraînement intelligents** : génération ou suggestion de programmes dynamiques.

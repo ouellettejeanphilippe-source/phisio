@@ -1067,6 +1067,98 @@ select.search-bar, select.field { appearance: none; background-image: linear-gra
 .stat-label { font-size: 0.82rem; color: var(--ink-3); }
 
 /* ------------------------------------------------------------------ */
+/* Le vrai nom d'un exercice                                           */
+/* ------------------------------------------------------------------ */
+
+.ledger-alias { color: var(--ink-2); font-size: 0.88rem; margin: -2px 0 6px; }
+
+.id-banner {
+    display: block;
+    width: 100%;
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--r-md);
+    background: var(--signal-wash);
+    text-align: left;
+    cursor: pointer;
+}
+.id-banner > span > span { display: block; color: var(--ink-2); font-size: 0.9rem; }
+
+.id-card { padding: 16px; margin-bottom: 16px; border: 1px solid var(--rule); border-radius: var(--r-md); }
+.id-card-ask { border-color: var(--signal); }
+.id-card h3 { font-size: 1.25rem; line-height: 1.25; }
+.id-card p { margin-top: 10px; color: var(--ink-2); }
+.id-status { color: var(--ink-3); font-size: 0.85rem; margin-bottom: 4px; }
+.id-card-ask .id-status { color: var(--signal); font-weight: 600; }
+.id-en { color: var(--ink-3); }
+.id-card .id-aka { color: var(--ink-3); font-size: 0.88rem; }
+
+.id-parts { margin: 16px 0; }
+.id-parts dt { font-weight: 600; margin-top: 12px; }
+.id-parts dd { color: var(--ink-2); }
+.id-parts ol { padding-left: 1.3em; }
+.id-parts li { margin-top: 4px; }
+
+.id-video {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin: 12px 0 8px;
+    padding: 8px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-md);
+    background: var(--inset);
+    color: var(--ink);
+    text-decoration: none;
+}
+.id-video img { width: 128px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-sm); flex-shrink: 0; }
+.id-video > span { min-width: 0; }
+.id-video b { color: var(--accent); font-weight: 600; }
+.id-video-src { display: block; color: var(--ink-3); font-size: 0.82rem; line-height: 1.35; overflow-wrap: anywhere; }
+.id-more { display: inline-block; padding: 6px 0; font-size: 0.9rem; }
+
+.id-quote { color: var(--ink-2); margin-bottom: 18px; padding-left: 10px; border-left: 2px solid var(--accent); }
+.id-options { display: grid; gap: 12px; margin: 12px 0; }
+.id-options:empty { display: none; }
+.id-option { padding: 14px; border: 1px solid var(--rule); border-radius: var(--r-md); }
+.id-option-when { font-weight: 600; }
+.id-option-name { color: var(--ink-2); font-size: 0.92rem; margin-top: 2px; }
+.id-option-name span { color: var(--ink-3); }
+
+.id-choices { display: flex; flex-wrap: wrap; gap: 8px; border: none; margin-bottom: 18px; }
+.id-choices legend { font-weight: 600; margin-bottom: 8px; }
+.id-choices .filter-tag { min-height: 40px; }
+.id-manual { display: block; margin: 18px 0 6px; font-weight: 600; }
+.id-manual-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.id-manual-row input { flex: 1 1 200px; border-radius: var(--r-md); padding: 10px 12px; background: var(--inset); }
+.id-manual-row .btn-timer { margin-top: 0; }
+
+/* Bilan pour le physio */
+.bilan-texte {
+    padding: 14px;
+    margin: 16px 0 10px;
+    border-radius: var(--r-md);
+    background: var(--inset);
+    font-family: var(--font-text);
+    font-size: 0.92rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+.bilan-courbe figcaption { font-weight: 600; margin-bottom: 6px; }
+.bilan-courbe svg { width: 100%; max-width: 560px; display: block; }
+.bilan-courbe svg text { fill: var(--ink-3); font-size: 11px; }
+.bilan-courbe .grille { stroke: var(--rule); stroke-width: 1; }
+.bilan-courbe polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.bilan-courbe circle { fill: var(--accent); stroke: var(--sheet-raised); stroke-width: 2; }
+.bilan-courbe .cible { fill: transparent; stroke: none; }
+.bilan-courbe .point:hover circle:not(.cible) { r: 6px; }
+.bilan-courbe summary { cursor: pointer; color: var(--accent); padding: 6px 0; font-size: 0.9rem; }
+.bilan-courbe table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.bilan-courbe th, .bilan-courbe td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--rule-soft); }
+
+/* ------------------------------------------------------------------ */
 /* Réglages                                                            */
 /* ------------------------------------------------------------------ */
 
