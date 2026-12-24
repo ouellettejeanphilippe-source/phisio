@@ -29,7 +29,10 @@ test('Bilan pour le physio', async (t) => {
         assert.match(bilanTexte(b), /Douleur moyenne : 1,5\/10, maximum 3\/10 \(2 séances notées\)/);
     });
     await t.test('un nom incertain n\'est pas transmis au physio', () => {
+        const fiche = id.IDENTITES.find(f => f.cle === 'chevalier');
+        fiche.question = 'Où est votre pied avant ?';
         const b = buildBilan([seance(20, 8, { exercices: [{ exId: '34', nom: 'Étirement en chevalier', type: 'secs', sets: [{ valeur: 60 }] }] })], EX, 14, FIN);
+        delete fiche.question;
         assert.strictEqual(b.exercices[0].vraiNom, '');
     });
     await t.test('texte lisible, notes comprises, et période vide', () => {

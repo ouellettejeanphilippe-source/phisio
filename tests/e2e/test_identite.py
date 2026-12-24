@@ -41,6 +41,9 @@ def test_real_name(page):
 
 def test_review(page):
     print("Testing guided review...")
+    # Toutes les fiches de départ sont tranchées : aucun bandeau
+    expect(page.locator(".id-banner")).to_have_count(0)
+    page.evaluate("IDENTITES.find(f => f.cle === 'chevalier').question = 'Où est votre pied avant ?'; renderIdentiteBanner()")
     expect(page.locator(".id-banner")).to_contain_text("1 exercice à préciser")
     # Deux exercices, pour vérifier l'enchaînement
     page.evaluate("openIdentiteReview(['2', '34'])")

@@ -48,6 +48,9 @@ test('Le vrai nom des exercices', async (t) => {
     });
 
     await t.test('un doute se demande, un choix se retient', () => {
+        // Plus aucune fiche de départ n'est ambiguë : on en rend une ambiguë ici.
+        const fiche = id.IDENTITES.find(f => f.cle === 'chevalier');
+        fiche.question = 'Où est votre pied avant ?';
         const ex = { nom: 'Étirement en chevalier' };
         assert.strictEqual(id.resolveIdentite(ex).statut, 'a-confirmer');
         assert.strictEqual(id.identitesAConfirmer([ex, { nom: 'Planche' }]).length, 1);
@@ -56,6 +59,7 @@ test('Le vrai nom des exercices', async (t) => {
         const r = id.resolveIdentite(ex);
         assert.strictEqual(r.statut, 'confirme');
         assert.match(id.decortique(r.fiche, r.option).sentir, /cuisse/);
+        delete fiche.question;
     });
 
     await t.test('les réponses de l\'utilisateur sont les mouvements par défaut', () => {
@@ -64,7 +68,8 @@ test('Le vrai nom des exercices', async (t) => {
             'Extension neutre du dos, coudes levés': 'Seated thoracic extension, hands behind neck',
             'Extension et rétraction avec élastique': 'Resistance band shoulder extension',
             'Respirations avec lever de jambes': 'Supine double leg raise',
-            'Rotation des hanches assis': 'Seated pelvic tilt on Swiss ball'
+            'Rotation des hanches assis': 'Seated pelvic tilt on Swiss ball',
+            'Étirement en chevalier': 'Half-kneeling hip flexor stretch'
         };
         Object.keys(attendu).forEach(nom => {
             const r = id.resolveIdentite({ nom });
