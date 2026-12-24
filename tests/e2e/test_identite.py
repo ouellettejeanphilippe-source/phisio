@@ -41,20 +41,20 @@ def test_real_name(page):
 
 def test_review(page):
     print("Testing guided review...")
-    expect(page.locator(".id-banner")).to_contain_text("6 exercices")
+    expect(page.locator(".id-banner")).to_contain_text("2 exercices")
     page.locator(".id-banner").click()
     corps = page.locator("#identite-body")
-    expect(corps.locator(".id-status")).to_have_text("1 sur 6")
+    expect(corps.locator(".id-status")).to_have_text("1 sur 2")
     expect(corps.locator(".modal-title")).to_have_text("Rotation des hanches assis")
     corps.get_by_role("button", name="C'est celui-là").first.click()
-    expect(corps.locator(".id-status")).to_have_text("2 sur 6")
+    expect(corps.locator(".id-status")).to_have_text("2 sur 2")
     ex = stored(page, "2")
     assert ex["identite"]["cle"] == "cercles-bassin", ex
+    assert ex["identite"]["en"] == "Seated pelvic tilt on Swiss ball", ex
     assert ex["nom"] == "Rotation des hanches assis", "Le nom de la feuille ne change pas"
     corps.get_by_role("button", name="Passer").click()
-    expect(corps.locator(".id-status")).to_have_text("3 sur 6")
-    page.locator("#modal-identite .close-btn").click()
-    expect(page.locator(".id-banner")).to_contain_text("5 exercices")
+    expect(page.locator("#modal-identite")).not_to_have_class(re.compile("active"))
+    expect(page.locator(".id-banner")).to_contain_text("1 exercice à préciser")
 
 
 def test_find_name(page):

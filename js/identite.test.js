@@ -58,6 +58,20 @@ test('Le vrai nom des exercices', async (t) => {
         assert.match(id.decortique(r.fiche, r.option).sentir, /cuisse/);
     });
 
+    await t.test('les réponses de l\'utilisateur sont les mouvements par défaut', () => {
+        const attendu = {
+            "Étirement du dos vers l'arrière": 'Seated thoracic extension',
+            'Extension neutre du dos, coudes levés': 'Seated thoracic extension, hands behind neck',
+            'Extension et rétraction avec élastique': 'Resistance band shoulder extension',
+            'Respirations avec lever de jambes': 'Supine double leg raise'
+        };
+        Object.keys(attendu).forEach(nom => {
+            const r = id.resolveIdentite({ nom });
+            assert.strictEqual(r.statut, 'reconnu', nom);
+            assert.strictEqual(r.option.en, attendu[nom]);
+        });
+    });
+
     await t.test('jamais de rapprochement approximatif', () => {
         assert.strictEqual(id.resolveIdentite({ nom: 'Planche inversée' }).statut, 'inconnu');
         assert.strictEqual(id.resolveIdentite({ nom: '' }).statut, 'inconnu');

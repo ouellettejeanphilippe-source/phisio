@@ -71,8 +71,8 @@ const IDENTITES = [
         cle: 'cercles-bassin',
         noms: ['Rotation des hanches assis', 'Rotations du bassin assis'],
         pos: ['assis'], zones: ['bas_dos', 'hanches'], gestes_cles: ['cercle', 'tourner'],
-        question: 'Qu\'est-ce qui tourne ?',
-        pourquoi: 'Votre feuille parle de « rotations avec le bassin » : ce sont des cercles du bassin. Mais « rotation des hanches » désigne aussi un autre exercice, où la cuisse pivote.',
+        question: 'Comment bouge votre bassin ?',
+        pourquoi: 'Votre feuille dit seulement « rotations avec le bassin pour mobiliser les hanches et le bas du dos ». D\'avant en arrière, c\'est une bascule, comme sur votre feuille de février 2026 ; en rond, ce sont des cercles.',
         position: 'Assis sur le ballon ou une chaise ferme, pieds à plat écartés de la largeur du bassin.',
         etapes: [
             'Gardez le haut du corps droit et tranquille.',
@@ -83,15 +83,22 @@ const IDENTITES = [
         eviter: 'Compenser en balançant les épaules.',
         options: [
             {
+                nom: 'Bascule du bassin assis sur ballon', en: 'Seated pelvic tilt on Swiss ball',
+                aussi: ['Anterior and posterior pelvic tilt on ball'],
+                quand: 'Il bascule d\'avant en arrière : le bas du dos se creuse, puis s\'arrondit.',
+                etapes: ['Basculez le bassin vers l\'avant : le bas du dos se creuse.', 'Basculez-le vers l\'arrière : le bas du dos s\'arrondit.', 'Passez lentement de l\'un à l\'autre, le haut du corps tranquille.'],
+                video: ['Y2TLxsGVcU4', 'How to do a pelvic tilt sitting on a Swiss ball', 'Rehab My Patient']
+            },
+            {
                 nom: 'Cercles du bassin assis', en: 'Seated pelvic circles',
                 aussi: ['Swiss ball hip circles', 'Cercles de hanches sur ballon'],
-                quand: 'Le bassin fait des cercles, comme avec un cerceau.',
+                quand: 'Il fait des cercles, comme avec un cerceau.',
                 video: ['6yyVV7OJwwE', 'Swiss Ball Hip Circles - Ask Doctor Jo', 'AskDoctorJo']
             },
             {
                 nom: 'Rotation de hanche assis', en: 'Seated hip internal and external rotation',
                 aussi: ['Seated hip rotation'],
-                quand: 'Le bassin reste fixe ; le pied part vers l\'extérieur puis vers l\'intérieur.',
+                quand: 'Il reste fixe ; le pied part vers l\'extérieur puis vers l\'intérieur.',
                 position: 'Assis, cuisse posée, genou plié à angle droit.',
                 etapes: ['Gardez le genou en place.', 'Écartez le pied vers l\'extérieur, puis ramenez-le vers l\'intérieur.', 'Changez de jambe.'],
                 sentir: 'La cuisse pivote dans la hanche.', eviter: 'Soulever la fesse ou pencher le tronc.'
@@ -117,8 +124,7 @@ const IDENTITES = [
         cle: 'extension-dos-arriere',
         noms: ["Étirement du dos vers l'arrière"],
         pos: ['assis', 'debout'], zones: ['thorax', 'bas_dos'], gestes_cles: ['pencher', 'etirer'],
-        question: 'Dans quelle position le faites-vous ?',
-        pourquoi: 'La feuille parle d\'une extension qui ouvre la cage thoracique, sans préciser la position. Le reste de cette feuille se fait assis.',
+        pourquoi: 'Assis, c\'est le haut du dos qui part vers l\'arrière pour ouvrir la cage thoracique : une extension thoracique.',
         position: 'Assis sur une chaise à dossier bas, dos contre le dossier.',
         etapes: ['Grandissez-vous.', 'Ouvrez la poitrine vers le plafond en passant doucement le haut du dos par-dessus le dossier.', 'Revenez lentement au centre.'],
         sentir: 'Une ouverture à l\'avant des côtes, une flexion au milieu du dos.',
@@ -144,23 +150,23 @@ const IDENTITES = [
         cle: 'extension-coudes-leves',
         noms: ['Extension neutre du dos, coudes levés'],
         pos: ['assis'], zones: ['thorax'], gestes_cles: ['pencher', 'lever'],
-        question: 'Où sont vos mains ?',
-        pourquoi: 'Redresser le dos en levant les coudes est une extension thoracique active. Sa variante dépend de la place des mains, que la feuille ne dit pas.',
-        position: 'Assis, dos relâché, pieds à plat.',
+        pourquoi: 'Redresser le dos en levant les coudes, mains à la nuque, est une extension thoracique active.',
+        position: 'Assis, dos relâché, pieds à plat, mains à la nuque.',
         etapes: ['Redressez le dos jusqu\'à la position neutre, sans aller plus loin.', 'Levez les coudes en même temps.', 'Redescendez lentement.'],
         sentir: 'Le milieu du dos travaille et la poitrine s\'ouvre.',
         eviter: 'Dépasser la position neutre en creusant le bas du dos.',
         options: [
             {
-                nom: 'Extension thoracique assise, bras croisés', en: 'Seated thoracic extension with arms crossed',
-                aussi: ['Seated thoracic extension, elbow lift'],
-                quand: 'Vous tenez vos coudes, comme pour le huit.'
-            },
-            {
                 nom: 'Extension thoracique assise, mains à la nuque', en: 'Seated thoracic extension, hands behind neck',
                 aussi: ['Seated thoracic extension'],
                 quand: 'Vos mains sont derrière la nuque ou la tête.',
                 video: ['d-imeriuQbk', 'How to Perform a Seated Thoracic Extension Exercise [Improve Back Pain]', 'Mt Hope Chiropractic and Wellness']
+            },
+            {
+                nom: 'Extension thoracique assise, bras croisés', en: 'Seated thoracic extension with arms crossed',
+                aussi: ['Seated thoracic extension, elbow lift'],
+                quand: 'Vous tenez vos coudes, comme pour le huit.',
+                position: 'Assis, dos relâché, pieds à plat, une main sur chaque coude.'
             }
         ]
     },
@@ -398,8 +404,7 @@ const IDENTITES = [
         cle: 'extension-elastique',
         noms: ['Extension et rétraction avec élastique'],
         pos: ['debout'], zones: ['epaules', 'thorax'], gestes_cles: ['tirer'],
-        question: 'Comment sont vos coudes quand vous tirez ?',
-        pourquoi: 'La feuille dit à la fois « extension » (bras tendus) et « en reculant les coudes » (coudes pliés). Ce sont deux exercices voisins.',
+        pourquoi: 'Coudes tendus, le bras recule d\'un bloc : c\'est une extension d\'épaule. Coudes pliés, ce serait un tirage.',
         position: 'Debout face à l\'élastique fixé devant vous.',
         etapes: ['Abaissez les épaules.', 'Tirez les mains vers l\'arrière, bras tendus, jusqu\'aux hanches.', 'Collez les omoplates, puis revenez lentement.'],
         sentir: 'L\'arrière des épaules et les omoplates.',
@@ -595,7 +600,7 @@ const IDENTITES = [
         noms: ['Étirement en chevalier'],
         pos: ['genou'], zones: ['hanches', 'jambes'], gestes_cles: ['etirer'],
         question: 'Où est votre pied avant ?',
-        pourquoi: '« Position du chevalier servant », c\'est un genou au sol. Mais « étirer l\'aine » peut viser l\'avant de la hanche ou l\'intérieur de la cuisse.',
+        pourquoi: '« Position du chevalier servant », c\'est un genou au sol. L\'aine est entre les deux muscles possibles : c\'est la direction du pied avant qui les départage.',
         position: 'Un genou au sol, l\'autre pied à plat devant.',
         etapes: ['Serrez la fesse du côté du genou au sol.', 'Avancez le bassin sans cambrer.', 'Tenez en respirant, puis changez de côté.'],
         sentir: 'L\'avant de la hanche du côté du genou au sol.',
@@ -604,13 +609,13 @@ const IDENTITES = [
             {
                 nom: 'Étirement du psoas en chevalier servant', en: 'Half-kneeling hip flexor stretch',
                 aussi: ['Kneeling hip flexor stretch', 'Étirement des fléchisseurs de hanche'],
-                quand: 'Il est droit devant, et ça tire à l\'avant de la hanche.',
+                quand: 'Il est droit devant. Ça tire dans le pli de l\'aine, du côté du genou au sol.',
                 video: ['mzPvzMivukw', 'Back Exercises to Strengthen and Stretch (Half-Kneeling Hip Flexor Stretch) | HSS', 'Hospital for Special Surgery']
             },
             {
                 nom: 'Étirement des adducteurs, un genou au sol', en: 'Half-kneeling adductor stretch',
                 aussi: ['Adductor rock back'],
-                quand: 'Il est ouvert sur le côté, et ça tire à l\'intérieur de la cuisse.',
+                quand: 'Il est ouvert sur le côté. Ça tire dans l\'aine et l\'intérieur de la cuisse, du côté du pied ouvert.',
                 position: 'Un genou au sol, l\'autre pied ouvert sur le côté.',
                 etapes: ['Gardez le dos long.', 'Déplacez doucement le bassin vers le pied ouvert.', 'Tenez en respirant, puis changez de côté.'],
                 sentir: 'L\'intérieur de la cuisse ouverte.', eviter: 'Laisser le genou rentrer vers l\'intérieur.',
@@ -622,8 +627,7 @@ const IDENTITES = [
         cle: 'lever-jambes',
         noms: ['Respirations avec lever de jambes'],
         pos: ['dos'], zones: ['ventre', 'pelvien'], gestes_cles: ['lever'],
-        question: 'Combien de jambes montent à la fois ?',
-        pourquoi: 'Lever les jambes à la verticale en expirant est un classique ; la charge change beaucoup selon qu\'on en lève une ou deux.',
+        pourquoi: 'Lever les deux jambes à la verticale en expirant est un classique des abdominaux. Une jambe à la fois en est la version plus facile.',
         position: 'Couché sur le dos, jambes allongées, bas du dos au sol.',
         etapes: ['Inspirez pour vous préparer.', 'Expirez et montez les deux jambes à la verticale.', 'Redescendez en inspirant, sans creuser le dos.'],
         sentir: 'Le bas du ventre.',

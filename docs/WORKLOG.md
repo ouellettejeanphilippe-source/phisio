@@ -6,8 +6,8 @@
 ## 📋 À faire
 - **Suivi** : refondre l'onglet (encore orienté musculation : tonnage, heatmap) autour de la
   régularité et du ressenti.
-- **Noms à confirmer** : six exercices attendent la réponse de l'utilisateur (bandeau de l'onglet
-  Exercices). Reporter ensuite les réponses comme valeur par défaut dans `js/identite.js`.
+- **Noms à confirmer** : il reste « Rotation des hanches assis » (sans doute une bascule du bassin) et
+  « Étirement en chevalier » (direction du pied avant). Les quatre autres réponses sont intégrées.
 - **Multi-profils** : gérer plusieurs personnes (et donc plusieurs journaux) sur un même appareil.
 - **Audio personnalisé** : remplacer les bips de l'AudioContext par des fichiers MP3 choisis par l'utilisateur.
 - **Virtualisation de liste** : au-delà de 500 exercices, n'afficher dans le DOM que les éléments visibles.
