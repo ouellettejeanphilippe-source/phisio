@@ -71,8 +71,7 @@ const IDENTITES = [
         cle: 'cercles-bassin',
         noms: ['Rotation des hanches assis', 'Rotations du bassin assis'],
         pos: ['assis'], zones: ['bas_dos', 'hanches'], gestes_cles: ['cercle', 'tourner'],
-        question: 'Comment bouge votre bassin ?',
-        pourquoi: 'Votre feuille dit seulement « rotations avec le bassin pour mobiliser les hanches et le bas du dos ». D\'avant en arrière, c\'est une bascule, comme sur votre feuille de février 2026 ; en rond, ce sont des cercles.',
+        pourquoi: 'Votre bassin bouge d\'avant en arrière : c\'est une bascule, comme sur votre feuille de février 2026. En rond, ce seraient des cercles.',
         position: 'Assis sur le ballon ou une chaise ferme, pieds à plat écartés de la largeur du bassin.',
         etapes: [
             'Gardez le haut du corps droit et tranquille.',
@@ -729,6 +728,30 @@ function identitesAConfirmer(exercices) {
         .filter(ex => resolveIdentite(ex).statut === 'a-confirmer');
 }
 
+/**
+ * D'où vient un exercice : feuille (d'après les tags), programmes, voisins,
+ * dosage et mots-clés vidéo d'origine. De quoi répondre sans chercher ailleurs.
+ */
+function identiteProvenance(ex, plans, exercices) {
+    const tags = String(ex.tags || '').split(',').map(t => t.trim());
+    const feuilles = tags.map(t => {
+        if (t === 'Alta 2026') return 'Alta Physio, 5 février 2026';
+        if (t === 'Alta') return 'Alta Physio, première feuille';
+        const pdf = t.match(/^PDF (\d)$/);
+        return pdf ? `clinique St-Luc, fiche ${pdf[1]}` : '';
+    }).filter(Boolean);
+    const dans = (plans || []).filter(p => (p.exercices_ids || []).map(String).includes(String(ex.id)));
+    const ids = dans.length ? dans[0].exercices_ids.map(String) : [];
+    const i = ids.indexOf(String(ex.id));
+    const nom = id => { const e = (exercices || []).find(x => String(x.id) === id); return e ? e.nom : ''; };
+    return {
+        feuille: feuilles.join(' ; '),
+        programmes: dans.map(p => p.nom),
+        voisins: [ids[i - 1], ids[i + 1]].filter(Boolean).map(nom).filter(Boolean),
+        motsVideo: String(ex.video || '').replace(/\+/g, ' ').trim()
+    };
+}
+
 /** Vrai si la recherche touche le nom de la feuille, le vrai nom ou un alias. */
 function exMatchesSearch(ex, query) {
     const q = idNormalize(query);
@@ -857,6 +880,23 @@ function renderIdentiteBanner() {
         </button>` : '';
 }
 
+function identiteProvenanceHtml(ex) {
+    const p = identiteProvenance(ex, db.plans, db.exercices);
+    const lignes = [
+        ['Feuille', p.feuille || 'aucune indiquée'],
+        ['Programmes', p.programmes.join(', ') || 'aucun'],
+        ['À côté de', p.voisins.join(', ')],
+        ['Mots-clés vidéo d\'origine', p.motsVideo]
+    ].filter(l => l[1]);
+    return `
+        <div class="id-source">
+            <h3>D'où vient cet exercice</h3>
+            <p class="id-quote">${ex.description ? escapeHtml(ex.description) : 'Aucune consigne notée.'}</p>
+            <div class="rx">${rxHtml(ex)}</div>
+            <dl>${lignes.map(l => `<div><dt>${l[0]}</dt><dd>${escapeHtml(l[1])}</dd></div>`).join('')}</dl>
+        </div>`;
+}
+
 /* ------------------------------------------------------------------ */
 /* Revue : une question par exercice                                   */
 /* ------------------------------------------------------------------ */
@@ -915,7 +955,7 @@ function renderIdentiteReview() {
     corps.innerHTML = `
         ${plusieurs ? `<div class="id-status">${identiteIndex + 1} sur ${identiteQueue.length}</div>` : ''}
         <h2 class="modal-title">${escapeHtml(ex.nom)}</h2>
-        <p class="id-quote">${escapeHtml(ex.description || '')}</p>
+        ${identiteProvenanceHtml(ex)}
         <h3>${escapeHtml(fiche.question || 'Quel est votre mouvement ?')}</h3>
         <div class="id-options"></div>
         <button type="button" class="btn-timer" id="identite-none">Aucun de ceux-là</button>
@@ -982,7 +1022,8 @@ function renderIdentiteSearch() {
     const requete = identiteQuery(identiteCriteres);
     corps.innerHTML = `
         <h2 class="modal-title">Retrouver son nom</h2>
-        <p class="id-quote"><b>${escapeHtml(ex.nom)}</b>${ex.description ? '. ' + escapeHtml(ex.description) : ''}</p>
+        <p><b>${escapeHtml(ex.nom)}</b></p>
+        ${identiteProvenanceHtml(ex)}
         ${groupe('pos', 'Dans quelle position ?', IDENTITE_POSITIONS)}
         ${groupe('zone', 'Qu\'est-ce qui travaille ?', IDENTITE_ZONES)}
         ${groupe('geste', 'Que faites-vous ?', IDENTITE_GESTES)}
@@ -1016,7 +1057,7 @@ function renderIdentiteSearch() {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         IDENTITES, IDENTITE_POSITIONS, IDENTITE_ZONES, IDENTITE_GESTES, ID_EN,
-        idNormalize, findIdentite, resolveIdentite, decortique, identitesAConfirmer,
+        idNormalize, findIdentite, resolveIdentite, decortique, identitesAConfirmer, identiteProvenance,
         exMatchesSearch, rankIdentites, identiteQuery
     };
 }

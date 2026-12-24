@@ -63,13 +63,22 @@ test('Le vrai nom des exercices', async (t) => {
             "Étirement du dos vers l'arrière": 'Seated thoracic extension',
             'Extension neutre du dos, coudes levés': 'Seated thoracic extension, hands behind neck',
             'Extension et rétraction avec élastique': 'Resistance band shoulder extension',
-            'Respirations avec lever de jambes': 'Supine double leg raise'
+            'Respirations avec lever de jambes': 'Supine double leg raise',
+            'Rotation des hanches assis': 'Seated pelvic tilt on Swiss ball'
         };
         Object.keys(attendu).forEach(nom => {
             const r = id.resolveIdentite({ nom });
             assert.strictEqual(r.statut, 'reconnu', nom);
             assert.strictEqual(r.option.en, attendu[nom]);
         });
+    });
+
+    await t.test('provenance : feuille, programmes, voisins, mots-clés', () => {
+        const ex = { id: 2, nom: 'B', tags: 'Mobilité, Alta', video: 'hip+flexor' };
+        const p = id.identiteProvenance(ex, [{ nom: 'P1', exercices_ids: ['1', '2', '3'] }], [{ id: '1', nom: 'A' }, ex, { id: '3', nom: 'C' }]);
+        assert.deepStrictEqual(p, { feuille: 'Alta Physio, première feuille', programmes: ['P1'], voisins: ['A', 'C'], motsVideo: 'hip flexor' });
+        assert.strictEqual(id.identiteProvenance({ id: 9, tags: 'PDF 2' }, [], []).feuille, 'clinique St-Luc, fiche 2');
+        assert.deepStrictEqual(id.identiteProvenance({ id: 9 }), { feuille: '', programmes: [], voisins: [], motsVideo: '' });
     });
 
     await t.test('jamais de rapprochement approximatif', () => {

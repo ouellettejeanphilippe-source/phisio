@@ -1119,6 +1119,13 @@ select.search-bar, select.field { appearance: none; background-image: linear-gra
 .id-more { display: inline-block; padding: 6px 0; font-size: 0.9rem; }
 
 .id-quote { color: var(--ink-2); margin-bottom: 18px; padding-left: 10px; border-left: 2px solid var(--accent); }
+.id-source { padding: 14px; margin: 12px 0 18px; border-radius: var(--r-md); background: var(--inset); }
+.id-source h3 { font-size: 1rem; margin-bottom: 8px; }
+.id-source .id-quote { padding-left: 0; border-left: none; margin-bottom: 8px; }
+.id-source dl { margin-top: 10px; font-size: 0.9rem; }
+.id-source dl > div { margin-top: 6px; }
+.id-source dt { color: var(--ink-3); }
+.id-source dd { color: var(--ink); }
 .id-options { display: grid; gap: 12px; margin: 12px 0; }
 .id-options:empty { display: none; }
 .id-option { padding: 14px; border: 1px solid var(--rule); border-radius: var(--r-md); }

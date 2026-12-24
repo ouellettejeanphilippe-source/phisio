@@ -209,6 +209,9 @@ sauvegardes et la synchronisation GitHub, et il est conservé lors d'une synchro
 Google Sheets si l'identifiant et le nom n'ont pas changé. Un nom sûr sert aussi à
 « Compléter depuis le catalogue ». Seul un nom sûr est montré dans la liste et le bilan.
 
+Chaque question montre d'où vient l'exercice (`identiteProvenance`) : feuille d'après les tags,
+programmes, exercices voisins, dosage et mots-clés vidéo d'origine.
+
 Les vidéos sont des liens YouTube choisis sur leur titre, leur description et leurs
 images ; elles n'ont pas été validées par un physio.
 
