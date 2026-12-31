@@ -369,6 +369,7 @@ function guideStop() {
     guide.nextPrepare = null;
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     guideReleaseWakeLock();
+    visuelClear();
     const view = guideEl('guided-view');
     if (view) view.style.display = 'none';
     const ctrl = guideEl('guided-controls');
@@ -764,6 +765,7 @@ function guideRender() {
     tempoBox.style.display = hasReps ? 'flex' : 'none';
     if (hasReps) guideEl('guided-tempo-value').textContent = `${String(guideTempo(ex)).replace('.', ',')} s / rép.`;
 
+    visuelRender(guideEl('guided-visuel'), ex);
     guideEl('guided-desc').textContent = ex.description || '';
 
     // « Ensuite »

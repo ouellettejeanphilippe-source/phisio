@@ -1472,6 +1472,62 @@ select.search-bar, select.field { appearance: none; background-image: linear-gra
 
 .guided-sub { margin-top: 6px; color: var(--ink-3); font-size: 0.95rem; }
 
+/* Le visuel de l'exercice (js/visuel.js) : photos qui défilent ou vidéo muette */
+.visuel { width: 100%; max-width: 440px; }
+.visuel[hidden] { display: none; }
+
+.visuel-media {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-md);
+    background: var(--inset);
+}
+
+.visuel-media > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.visuel-media.is-entier > *, .visuel-media > video { object-fit: contain; }
+
+/* Chaque photo reste 1,6 s, au-dessus de la précédente */
+.visuel-media[data-n="2"] > img:nth-child(2) { animation: visuel-2 3.2s infinite; }
+.visuel-media[data-n="3"] > img:nth-child(2) { animation: visuel-3b 4.8s infinite; }
+.visuel-media[data-n="3"] > img:nth-child(3) { animation: visuel-3c 4.8s infinite; }
+@keyframes visuel-2 { 0%, 46% { opacity: 0; } 54%, 96% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes visuel-3b { 0%, 30% { opacity: 0; } 36%, 70% { opacity: 1; } 71%, 100% { opacity: 0; } }
+@keyframes visuel-3c { 0%, 63% { opacity: 0; } 69%, 96% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Sans animation : les photos côte à côte, comme sur une feuille */
+@media (prefers-reduced-motion: reduce) {
+    .visuel-media:not([data-n="0"]):not([data-n="1"]) { display: flex; gap: 2px; aspect-ratio: auto; }
+    .visuel-media:not([data-n="0"]):not([data-n="1"]) > img {
+        position: static; flex: 1; min-width: 0; height: auto; aspect-ratio: 4 / 3; animation: none !important;
+    }
+}
+
+.visuel-pied { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.visuel-credit { min-width: 0; color: var(--ink-3); font-size: 0.78rem; text-align: right; }
+.visuel-choix { display: flex; flex-shrink: 0; border: 1px solid var(--rule); border-radius: 999px; overflow: hidden; }
+
+.visuel-choix button {
+    min-height: 40px;
+    padding: 0 16px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.visuel-choix button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.visuel-choix button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+
+/* Avec un visuel, l'anneau se fait plus petit pour que tout tienne à l'écran */
+.visuel:not([hidden]) + .guided-ring-wrap { width: min(40vw, 160px); }
+.visuel:not([hidden]) + .guided-ring-wrap .guided-big { font-size: 3.2rem; }
+.visuel:not([hidden]) + .guided-ring-wrap .guided-big-unit { margin-top: 2px; font-size: 0.82rem; }
+
 .guided-ring-wrap {
     position: relative;
     width: min(66vw, 270px);

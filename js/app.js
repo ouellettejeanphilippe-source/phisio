@@ -2022,12 +2022,7 @@ function upgradeSeedData(data) {
 
                 document.getElementById('workout-ex-desc').textContent = ex.description;
 
-                const imgContainer = document.getElementById('workout-ex-img-container');
-                if (imgContainer) {
-                    imgContainer.innerHTML = hasOwnImage(ex)
-                        ? `<img src="${escapeHtml(ex.image)}" alt="${escapeHtml(ex.nom)}" style="max-width: 100%; max-height: 200px; object-fit: contain; border-radius: 12px;" loading="lazy">`
-                        : '';
-                }
+                visuelRender(document.getElementById('workout-ex-img-container'), ex);
 
                 // Gestion des compteurs manuels
                 const interactiveRepsSection = document.getElementById('workout-interactive-reps-section');
@@ -2702,6 +2697,7 @@ function upgradeSeedData(data) {
                 guideStop();
                 guide.sessionOff = false;
             }
+            visuelClear();
             coachOnWorkoutQuit();
 
             if (currentWorkout.restInterval) clearInterval(currentWorkout.restInterval);
