@@ -14,6 +14,8 @@ Elle fonctionne entièrement hors ligne, sur votre téléphone, sans compte et s
 
 ### Une séance qui se déroule toute seule
 * **Séance guidée :** appuyez sur Démarrer, posez le téléphone. L'application annonce chaque exercice, **compte vos répétitions à voix haute** à un rythme régulier, chronomètre les maintiens, alterne « contractez / relâchez », vous fait changer de côté, gère le repos et enchaîne l'exercice suivant. Vous n'avez rien à valider.
+* **Photos ou vidéo pendant la séance :** le mouvement s'affiche au-dessus du compteur, en photos qui défilent ou en vidéo muette en boucle. Votre choix est retenu.
+* **Pauses logiques :** entre deux exercices, l'application laisse le temps de changer de position, de prendre le matériel ou de récupérer, et dit quoi préparer.
 * **Rythme ajustable :** « − lent / vite + » pendant la séance ; le rythme choisi est retenu pour la prochaine fois.
 * **Toujours la main :** pause, « Passer », « Finir la série » (seul ce que vous avez fait est enregistré), et un menu pour modifier, reporter ou passer un exercice — ou revenir au mode manuel.
 * **Pensée pour le quotidien :** l'écran reste allumé, la séance se met en pause si vous quittez l'application, et chaque programme affiche sa durée estimée.

@@ -91,12 +91,17 @@
       et notes sur 14, 30 ou 90 jours, à copier ou partager.
 - [x] **Correctif** : une séance faite le soir (après 19 h ou 20 h au Québec) était comptée au
       lendemain dans le graphique des 7 derniers jours.
+- [x] **Visuel pendant la séance** (`js/visuel.js`) : photos du mouvement qui défilent ou vidéo muette
+      en boucle, au-dessus du compteur ; choix retenu, photos triées une à une.
+- [x] **Pauses logiques entre les exercices** : durée selon le changement de position, le matériel à
+      prendre et l'effort ; annoncées à l'écran et à la voix, comptées dans la durée estimée.
 - [x] **Tests E2E** : `tests/e2e/test_workout_engine.py` (moteur de séance),
       `tests/e2e/test_progress_tracking.py` (journal, reprise, sauvegarde, CRUD) et
       `tests/e2e/test_catalogue.py` (catalogue, découverte, import, complètement) et
       `tests/e2e/test_guided_session.py` (séance guidée de bout en bout) et
       `tests/e2e/test_today.py` (écran d'accueil) et
-      `tests/e2e/test_identite.py` (vrai nom, bilan).
+      `tests/e2e/test_identite.py` (vrai nom, bilan) et
+      `tests/e2e/test_visuel.py` (photos et vidéo pendant la séance).
 
 ## 💡 Backlog / Idées
 - **Plans d'entraînement intelligents** : génération ou suggestion de programmes dynamiques.

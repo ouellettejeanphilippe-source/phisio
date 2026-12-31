@@ -25,6 +25,7 @@ Les scripts sont chargés dans cet ordre, chacun s'appuyant sur le précédent :
 | `js/store.js` | **Couche de données.** Journal de performance, historique de séances, sauvegarde/restauration, séance en cours, calculs (volume, série de jours, formatage). |
 | `js/catalogue.js` | **Catalogue d'exercices.** Téléchargement et compactage de la base wger, recherche locale, suggestions, rapprochement de noms. Fonctions de calcul pures. |
 | `js/identite.js` | **Le vrai nom des exercices.** Fiches (noms, décorticage, démonstration), résolution et assistant de recherche ; fonctions pures testées sous Node, puis rendu. |
+| `js/visuel.js` | **Visuel pendant la séance.** Photos ou vidéo de l'exercice ; choix des sources testé sous Node, puis rendu. |
 | `js/bilan.js` | **Bilan pour le physio.** Calculs et texte purs testés sous Node, courbe de douleur, partage. |
 | `js/app.js` | **Contrôleur.** État global (`db`, `currentWorkout`), navigation, rendu, et machine à états du mode « Séance ». |
 | `js/coach.js` | **Fonctionnalités de suivi.** Se branche sur `app.js` : journalisation des séries, reprise des charges, reprise de séance, CRUD bibliothèque/programmes, sauvegarde, statistiques de progression. |
@@ -49,6 +50,7 @@ Les scripts sont chargés dans cet ordre, chacun s'appuyant sur le précédent :
 | `sync_url`, `last_sync`, `fitness_sound_pref`, `fitness_prefill_pref` | Réglages. |
 | `fitness_seed_version` | Dernière version du contenu de départ appliquée aux données de l'appareil (voir « Mises à jour du contenu de départ »). |
 | `fitness_guided_pref`, `fitness_voice_pref` | Séance guidée et guidage vocal (`GUIDE_KEYS` dans `js/guide.js`), activés par défaut. |
+| `fitness_visuel_pref` | Visuel pendant la séance : `photos` (défaut) ou `video`. Propre à l'appareil. |
 | `fitness_github_repo`, `fitness_github_token`, `fitness_github_state` | Synchronisation GitHub (`GH_KEYS` dans `js/github-sync.js`) : dépôt, jeton d'accès, et état de la dernière synchronisation (`{sha, print, at, error}`). **Jamais exportés ni synchronisés.** |
 
 Toutes les écritures passent par `writeJSON()`, qui intercepte le dépassement de quota : le journal le plus ancien est élagué puis l'écriture est retentée, plutôt que de perdre silencieusement la donnée qui vient d'être produite.
@@ -78,8 +80,13 @@ préférence est active. Le lecteur construit le déroulé de la série en cours
 | `distance` | une étape `manual` (`secs: null`) : on attend « J'ai terminé » |
 | unilatéral | les étapes du côté gauche, `switch` (5 s), puis le côté droit |
 
-Une étape `prepare` annonce chaque nouvel exercice (5 s) ; elle est prise sur le
-repos prévu, pour ne pas allonger la séance. Entre deux séries, le repos `rest`
+Une étape `prepare` annonce chaque nouvel exercice (5 s) ; elle est prise sur la
+pause. Entre deux exercices, `guideTransition(avant, apres)` calcule cette pause
+(`GUIDE_PAUSE`) : 10 s dans la même position, 20 s s'il faut en changer, 15 s si elle est
+inconnue, 10 s de plus pour prendre un matériel, au moins 30 s entre deux efforts sur la
+même zone ou entre un effort et de la respiration (planche puis Kegel). Positions et zones viennent de `js/identite.js`. Le repos réglé sur
+l'exercice n'est jamais raccourci. L'écran et la voix disent quoi préparer. En mode
+manuel, rien ne change : l'utilisateur démarre quand il est prêt. Entre deux séries, le repos `rest`
 suffit, ou une mise en place de 3 s s'il est plus court.
 
 La minuterie avance au temps réel écoulé (`Date.now()`), pas au nombre de ticks,
@@ -120,6 +127,20 @@ fenêtre règle aussi séries, répétitions, rythme, repos et côté, affiche l
 estimée, et reporte les réglages dans la fiche si « Garder ces réglages pour les
 prochaines fois » est coché (`applyExSettings`). La ligne de prescription affiche
 le déroulé sur sa propre ligne (`rxParts`, partie `flow`).
+
+### Visuel pendant la séance (`js/visuel.js`)
+
+`visuelSources(ex)` choisit quoi montrer : d'abord `ex.image` et `ex.videoUrl`, sinon la
+démonstration du vrai nom (`js/identite.js`), et seulement si ce nom est sûr. Les photos
+sont celles que YouTube tire de la vidéo ; `VISUEL_PHOTOS` retient les utiles (sans écran
+titre). Toute nouvelle vidéo de `IDENTITES` doit être vérifiée de la même façon.
+- `visuelRender` ne redessine que si l'exercice ou le choix change : `guideRender` passe à
+  chaque répétition, et la vidéo repartirait du début.
+- La vidéo est muette et le lecteur n'est chargé que si l'utilisateur choisit « Vidéo »
+  (ou s'il n'y a pas de photo).
+- Le crédit ouvre la vidéo sur YouTube, au cas où la lecture intégrée serait refusée.
+- Hors connexion, le visuel est masqué si ses photos ne se chargent pas.
+- `visuelClear` vide la zone à la fin : une vidéo cachée continuerait de jouer.
 
 ## Écran « Aujourd'hui » (`js/today.js`)
 

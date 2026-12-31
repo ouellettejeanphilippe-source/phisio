@@ -8,6 +8,9 @@ const {
     guideSides,
     buildSetSteps,
     setDuration,
+    GUIDE_PAUSE,
+    guideTransition,
+    guideTransitionTexte,
     estimateWorkoutDuration,
     formatEstimate,
     describeTarget,
@@ -75,6 +78,65 @@ test('buildSetSteps', async (t) => {
     await t.test('falls back to sensible values on broken data', () => {
         assert.strictEqual(buildSetSteps({ type: 'reps', valeur: 'abc' }).length, 10);
         assert.strictEqual(buildSetSteps({ type: 'reps', valeur: 5000 }).length, 200);
+    });
+});
+
+test('guideTransition', async (t) => {
+    // Dans le navigateur, js/identite.js partage ces noms avec js/guide.js.
+    const identite = require('./identite.js');
+    global.findIdentite = identite.findIdentite;
+    global.IDENTITE_POSITIONS = identite.IDENTITE_POSITIONS;
+    t.after(() => { delete global.findIdentite; delete global.IDENTITE_POSITIONS; });
+
+    const bascules = { nom: 'Bascules du bassin assis', tags: 'Mobilité', repos: 0 };
+    const huit = { nom: "Huit de l'infini, coudes tenus", tags: 'Mobilité', repos: 0 };
+    const planche = { nom: 'Planche abdominale classique', tags: 'Core, Renforcement', repos: 0 };
+    const birdDog = { nom: 'Mouvement Bird-Dog (Oiseau-Chien)', tags: 'Core', repos: 0 };
+
+    await t.test('courte quand la position ne change pas', () => {
+        const p = guideTransition(bascules, huit);
+        assert.strictEqual(p.secs, GUIDE_PAUSE.meme);
+        assert.strictEqual(p.change, false);
+        assert.strictEqual(guideTransitionTexte(p), '');
+    });
+
+    await t.test('laisse le temps de changer de position et le dit', () => {
+        const p = guideTransition(huit, birdDog);
+        assert.strictEqual(p.secs, GUIDE_PAUSE.position);
+        assert.strictEqual(guideTransitionTexte(p), 'À quatre pattes');
+    });
+
+    await t.test('ajoute le temps de prendre le matériel, une seule fois', () => {
+        const ballon = { nom: 'Équilibre assis sur ballon', tags: 'Core', repos: 0 };
+        const p = guideTransition(bascules, ballon);
+        assert.strictEqual(p.secs, GUIDE_PAUSE.meme + GUIDE_PAUSE.materiel);
+        assert.strictEqual(guideTransitionTexte(p), 'Prenez le ballon');
+        assert.deepStrictEqual(guideTransition(ballon, ballon).prendre, []);
+    });
+
+    await t.test('récupération quand deux efforts visent la même zone', () => {
+        assert.strictEqual(guideTransition(planche, birdDog).secs, GUIDE_PAUSE.effort);
+    });
+
+    await t.test('de la planche au Kegel : le temps de reprendre son souffle', () => {
+        const kegel = { nom: 'Exercice de Kegel avec Expiration', type: 'kegel', tags: 'Respiration' };
+        const p = guideTransition(planche, kegel);
+        assert.strictEqual(p.secs, GUIDE_PAUSE.effort);
+        assert.strictEqual(p.change, true);
+        assert.strictEqual(guideTransitionTexte(p), 'Reprenez votre souffle');
+        assert.strictEqual(guideTransition(huit, kegel).souffler, false);
+    });
+
+    await t.test('ne raccourcit jamais le repos réglé', () => {
+        assert.strictEqual(guideTransition(Object.assign({}, bascules, { repos: 60 }), huit).secs, 60);
+    });
+
+    await t.test('le Kegel couché demande de s\'allonger', () => {
+        assert.strictEqual(guideTransition(huit, { nom: 'Kegel couché', type: 'kegel' }).position, 'Couché sur le dos');
+    });
+
+    await t.test('position inconnue : une pause moyenne', () => {
+        assert.strictEqual(guideTransition({ nom: 'x' }, { nom: 'y' }).secs, GUIDE_PAUSE.inconnue);
     });
 });
 

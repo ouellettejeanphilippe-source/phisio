@@ -391,7 +391,7 @@
                 </div>
             <div id="workout-last-perf" style="text-align: center; margin-bottom: 1.5rem; font-size: 0.95rem; color: var(--text-secondary);"></div>
 
-                <div id="workout-ex-img-container" style="text-align: center; margin-bottom: 20px;"></div>
+                <div id="workout-ex-img-container" class="visuel" style="margin: 0 auto 20px;" hidden></div>
 
                 <div style="background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; flex: 1; display: flex; flex-direction: column;">
                     <p id="workout-ex-desc" style="color: var(--text-secondary); font-size: 1.1rem; line-height: 1.6; text-align: center; margin-bottom: 20px;"></p>
@@ -462,6 +462,8 @@
                     <h2 id="guided-ex-name" class="guided-ex-name"></h2>
                     <div id="guided-sub" class="guided-sub"></div>
                 </div>
+
+                <div id="guided-visuel" class="visuel" hidden></div>
 
                 <div class="guided-ring-wrap">
                     <svg class="guided-ring" viewBox="0 0 250 250" aria-hidden="true">
@@ -844,6 +846,7 @@
     <script src="js/store.js"></script>
     <script src="js/catalogue.js"></script>
     <script src="js/identite.js"></script>
+    <script src="js/visuel.js"></script>
     <script src="js/bilan.js"></script>
     <script src="js/app.js"></script>
     <script src="js/coach.js"></script>

@@ -27,6 +27,17 @@ const GUIDE_MAX_TEMPO = 10;
 const GUIDE_PREPARE_SECS = 5;
 /** Mise en place avant une nouvelle série du même exercice. */
 const GUIDE_READY_SECS = 3;
+/**
+ * Pause minimale avant un nouvel exercice, annonce comprise, en secondes.
+ * Le repos réglé sur l'exercice reste respecté s'il est plus long.
+ */
+const GUIDE_PAUSE = {
+    meme: 10,      // même position
+    inconnue: 15,  // position inconnue
+    position: 20,  // se relever, s'allonger, se retourner
+    materiel: 10,  // en plus : aller chercher ballon, élastique ou haltères
+    effort: 30     // deux efforts de suite sur la même zone, ou un effort puis de la respiration
+};
 /** Temps laissé pour changer de côté sur un exercice unilatéral. */
 const GUIDE_SWITCH_SECS = 5;
 /** Garde-fou : une série ne dépasse jamais ce nombre de répétitions guidées. */
@@ -179,6 +190,74 @@ function setDuration(ex) {
     return buildSetSteps(ex).reduce((acc, s) => acc + (s.secs || 0), 0);
 }
 
+/* ---------- Pause entre deux exercices ---------- */
+
+const GUIDE_MATERIEL = [
+    ['ballon', /\bballon\b/, 'le ballon'],
+    ['elastique', /\belastique/, "l'élastique"],
+    ['halteres', /\bhaltere/, 'les haltères']
+];
+
+function guideSansAccents(...textes) {
+    return textes.map(t => String(t || '')).join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/** Ce qu'on sait d'un exercice pour préparer la transition vers un autre. */
+function guideContexte(ex) {
+    const fiche = typeof findIdentite === 'function' ? findIdentite(ex) : null;
+    const texte = guideSansAccents(ex.nom, ex.equipement, ex.description);
+    let positions = fiche ? fiche.pos : [];
+    // La fiche du Kegel vaut assis ou couché ; le nom de l'exercice tranche.
+    if (positions.includes('dos') && /\bcouche/.test(guideSansAccents(ex.nom))) positions = ['dos'];
+    return {
+        positions,
+        zones: fiche ? fiche.zones : [],
+        materiel: GUIDE_MATERIEL.filter(m => m[1].test(texte)).map(m => m[0]),
+        souffle: guideType(ex) === 'kegel' || /respiration|kegel/.test(guideSansAccents(ex.nom, ex.tags)),
+        doux: guideType(ex) === 'kegel'
+            || /etirement|mobilite|respiration|postur|cervical|sante pelvienne/.test(guideSansAccents(ex.tags))
+    };
+}
+
+/**
+ * Pause entre la dernière série de `avant` et la première de `apres` : le temps
+ * de s'installer, de prendre le matériel et de récupérer si la zone retravaille.
+ * @returns {{secs: number, change: boolean, position: string, prendre: string[]}}
+ *          `secs` comprend l'annonce du nouvel exercice
+ */
+function guideTransition(avant, apres) {
+    const a = guideContexte(avant);
+    const b = guideContexte(apres);
+    const connues = a.positions.length > 0 && b.positions.length > 0;
+    const change = connues && !b.positions.some(p => a.positions.includes(p));
+    const aPrendre = GUIDE_MATERIEL.filter(m => b.materiel.includes(m[0]) && !a.materiel.includes(m[0]));
+
+    let secs = !connues ? GUIDE_PAUSE.inconnue : (change ? GUIDE_PAUSE.position : GUIDE_PAUSE.meme);
+    if (aPrendre.length) secs += GUIDE_PAUSE.materiel;
+    // Après une planche, on ne respire pas calmement tout de suite.
+    const souffler = !a.doux && b.souffle;
+    if (souffler || (!a.doux && !b.doux && b.zones.some(z => a.zones.includes(z)))) secs = Math.max(secs, GUIDE_PAUSE.effort);
+
+    const nomPosition = change && b.positions.length === 1 && typeof IDENTITE_POSITIONS !== 'undefined'
+        ? IDENTITE_POSITIONS[b.positions[0]] : '';
+    return {
+        secs: Math.max(secs, parseFloat(avant.repos) || 0),
+        change,
+        souffler,
+        position: nomPosition || '',
+        prendre: aPrendre.map(m => m[2])
+    };
+}
+
+/** « À quatre pattes · prenez le ballon », ou '' s'il n'y a rien à préparer. */
+function guideTransitionTexte(t) {
+    const parts = [];
+    if (t.position) parts.push(t.position);
+    if (t.prendre.length) parts.push(`${parts.length ? 'prenez' : 'Prenez'} ${t.prendre.join(' et ')}`);
+    if (t.souffler) parts.push(`${parts.length ? 'reprenez' : 'Reprenez'} votre souffle`);
+    return parts.join(' · ');
+}
+
 /**
  * Estimation de la durée totale d'une séance guidée, en secondes, selon les
  * mêmes règles que le lecteur (annonces, repos, mises en place).
@@ -193,8 +272,8 @@ function estimateWorkoutDuration(exercices) {
         total += series * setDuration(ex);
         // Entre deux séries : le repos, ou une courte mise en place s'il est trop bref.
         total += (series - 1) * (repos >= GUIDE_READY_SECS ? repos : repos + GUIDE_READY_SECS);
-        // Avant l'exercice suivant : le repos, dont l'annonce fait partie.
-        if (i < exercices.length - 1) total += Math.max(repos, GUIDE_PREPARE_SECS);
+        // Avant l'exercice suivant : la pause, dont l'annonce fait partie.
+        if (i < exercices.length - 1) total += guideTransition(ex, exercices[i + 1]).secs;
     });
     return Math.round(total);
 }
@@ -341,9 +420,9 @@ function guideStartSet(prepareSecs) {
     guideStartClock();
 }
 
-function guideStartRest(secs, nextIsNewExercise) {
+function guideStartRest(secs, transition) {
     guide.phase = 'rest';
-    guide.steps = [{ kind: 'rest', secs, newExercise: nextIsNewExercise }];
+    guide.steps = [{ kind: 'rest', secs, transition }];
     guideEnterStep(0);
 }
 
@@ -369,6 +448,7 @@ function guideStop() {
     guide.nextPrepare = null;
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     guideReleaseWakeLock();
+    visuelClear();
     const view = guideEl('guided-view');
     if (view) view.style.display = 'none';
     const ctrl = guideEl('guided-controls');
@@ -475,8 +555,10 @@ function guideEnterStep(index) {
             playBeep(400, 0.15);
             guideVibrate([100, 60, 100]);
             const next = guideCurrentEx();
-            const suite = step.newExercise && next ? ` Ensuite : ${next.nom}.` : '';
-            guideSay(`Repos, ${Math.round(step.secs)} secondes.${suite}`);
+            const t = step.transition;
+            const consigne = t ? guideTransitionTexte(t).replace(/ · /g, ', ') : '';
+            const suite = t && next ? ` Ensuite : ${next.nom}.${consigne ? ` ${consigne}.` : ''}` : '';
+            guideSay(`${t && t.change ? 'Changez de position' : 'Repos'}, ${Math.round(step.secs)} secondes.${suite}`);
             break;
         }
     }
@@ -514,13 +596,13 @@ function guideFinishSet(done) {
     }
     coachSaveActive();
 
-    // Un nouvel exercice est toujours annoncé ; l'annonce est prise sur le
-    // repos prévu, pour ne pas allonger la séance.
+    // Un nouvel exercice est toujours annoncé ; l'annonce est prise sur la pause.
     const annonce = derniereSerie ? GUIDE_PREPARE_SECS : (repos >= GUIDE_READY_SECS ? 0 : GUIDE_READY_SECS);
-    const pause = derniereSerie ? Math.max(0, repos - GUIDE_PREPARE_SECS) : repos;
+    const transition = derniereSerie ? guideTransition(ex, guideCurrentEx()) : null;
+    const pause = transition ? transition.secs - GUIDE_PREPARE_SECS : repos;
     if (pause > 0) {
         guide.nextPrepare = annonce;
-        guideStartRest(pause, derniereSerie);
+        guideStartRest(pause, transition);
     } else {
         guideStartSet(annonce);
     }
@@ -745,6 +827,8 @@ function guideRender() {
     const parts = [];
     if (guide.phase === 'rest' && currentWorkout.currentSet === 0) {
         parts.push(`À suivre : ${describeTarget(ex)}`);
+        const consigne = step.transition ? guideTransitionTexte(step.transition) : '';
+        if (consigne) parts.unshift(consigne);
     } else if (guide.phase === 'rest') {
         parts.push(`Avant la série ${currentWorkout.currentSet + 1}/${series}`);
     } else {
@@ -755,6 +839,7 @@ function guideRender() {
     guideEl('guided-sub').textContent = parts.join(' · ');
 
     let phase = step.kind === 'phase' ? step.label : (GUIDE_LABELS[step.kind] || '');
+    if (step.transition && step.transition.change) phase = 'Changez de position';
     if (step.kind === 'hold' && step.side) phase = `Tenez · côté ${step.side}`;
     guideEl('guided-phase').textContent = guide.paused ? 'En pause' : phase;
 
@@ -764,6 +849,7 @@ function guideRender() {
     tempoBox.style.display = hasReps ? 'flex' : 'none';
     if (hasReps) guideEl('guided-tempo-value').textContent = `${String(guideTempo(ex)).replace('.', ',')} s / rép.`;
 
+    visuelRender(guideEl('guided-visuel'), ex);
     guideEl('guided-desc').textContent = ex.description || '';
 
     // « Ensuite »
@@ -1025,6 +1111,9 @@ if (typeof module !== 'undefined' && module.exports) {
         guideSides,
         buildSetSteps,
         setDuration,
+        GUIDE_PAUSE,
+        guideTransition,
+        guideTransitionTexte,
         estimateWorkoutDuration,
         formatEstimate,
         describeTarget,
