@@ -81,12 +81,13 @@ def test_runs_whole_session_hands_free(page):
     # Fin de séance automatique
     expect(page.locator("#workout-end-view")).to_be_visible(timeout=10000)
 
-    # Déroulé attendu : maintien des deux côtés avec changement, puis cycles
+    # Déroulé attendu : maintien des deux côtés avec changement, puis cycles ;
+    # une pause précède chaque nouvel exercice, même si son repos est à 0
     kinds = page.evaluate("window.__kinds")
     # (la toute première annonce précède l'installation de l'espion)
     attendu = (["rep"] * 3 + ["rest"] + ["rep"] * 3                      # pont fessier
                + ["rest", "prepare", "hold", "switch", "hold"]            # fente, 2 côtés
-               + ["prepare", "contract", "relax", "contract", "relax"])   # kegel
+               + ["rest", "prepare", "contract", "relax", "contract", "relax"])   # kegel
     assert kinds == attendu, kinds
 
     # Tout est journalisé

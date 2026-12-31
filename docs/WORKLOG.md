@@ -93,6 +93,8 @@
       lendemain dans le graphique des 7 derniers jours.
 - [x] **Visuel pendant la séance** (`js/visuel.js`) : photos du mouvement qui défilent ou vidéo muette
       en boucle, au-dessus du compteur ; choix retenu, photos triées une à une.
+- [x] **Pauses logiques entre les exercices** : durée selon le changement de position, le matériel à
+      prendre et l'effort ; annoncées à l'écran et à la voix, comptées dans la durée estimée.
 - [x] **Tests E2E** : `tests/e2e/test_workout_engine.py` (moteur de séance),
       `tests/e2e/test_progress_tracking.py` (journal, reprise, sauvegarde, CRUD) et
       `tests/e2e/test_catalogue.py` (catalogue, découverte, import, complètement) et

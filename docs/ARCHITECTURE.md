@@ -80,8 +80,13 @@ préférence est active. Le lecteur construit le déroulé de la série en cours
 | `distance` | une étape `manual` (`secs: null`) : on attend « J'ai terminé » |
 | unilatéral | les étapes du côté gauche, `switch` (5 s), puis le côté droit |
 
-Une étape `prepare` annonce chaque nouvel exercice (5 s) ; elle est prise sur le
-repos prévu, pour ne pas allonger la séance. Entre deux séries, le repos `rest`
+Une étape `prepare` annonce chaque nouvel exercice (5 s) ; elle est prise sur la
+pause. Entre deux exercices, `guideTransition(avant, apres)` calcule cette pause
+(`GUIDE_PAUSE`) : 10 s dans la même position, 20 s s'il faut en changer, 15 s si elle est
+inconnue, 10 s de plus pour prendre un matériel, au moins 30 s entre deux efforts sur la
+même zone ou entre un effort et de la respiration (planche puis Kegel). Positions et zones viennent de `js/identite.js`. Le repos réglé sur
+l'exercice n'est jamais raccourci. L'écran et la voix disent quoi préparer. En mode
+manuel, rien ne change : l'utilisateur démarre quand il est prêt. Entre deux séries, le repos `rest`
 suffit, ou une mise en place de 3 s s'il est plus court.
 
 La minuterie avance au temps réel écoulé (`Date.now()`), pas au nombre de ticks,
